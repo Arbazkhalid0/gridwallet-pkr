@@ -1,0 +1,11 @@
+{
+  "name": "Personal Savings Tracker",
+  "short_name": "Savings",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f2744",
+  "lang": "ur",
+  "dir": "rtl",
+  "icons": []
+}
