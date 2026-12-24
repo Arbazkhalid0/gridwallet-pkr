@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Personal Savings Tracker</title>
+  <title>GridWallet — PKR Savings Tracker</title>
   <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body class="light">
@@ -12,6 +15,7 @@
   <!-- PIN Lock Overlay -->
   <div id="pin-lock-screen" class="pin-overlay hidden">
     <div class="pin-box">
+      <div class="brand-mark lg">GW</div>
       <h2 data-i18n="pinTitle">ایپ لاک</h2>
       <p data-i18n="pinPrompt">4 ہندسوں کا PIN درج کریں</p>
       <input type="password" id="pin-input" maxlength="4" inputmode="numeric" placeholder="••••">
@@ -23,21 +27,20 @@
   <!-- Top Header -->
   <header class="app-header">
     <div class="brand-wrap">
-      <div class="brand-mark">PKR</div>
+      <div class="brand-mark">GW</div>
       <div>
-        <h1 data-i18n="appTitle">سیونگ ٹریکر</h1>
+        <h1>GridWallet</h1>
         <small data-i18n="subtitle">پاکستانی روپے بچت چارٹ</small>
       </div>
     </div>
     <div class="header-actions">
-      <button class="icon-btn" onclick="openRandomChallenge()" title="Random Challenge">🎲</button>
+      <button class="icon-btn" onclick="openRandomChallenge()" title="Challenge">🎲</button>
       <button class="icon-btn" onclick="window.print()" title="Print / PDF">🖨️</button>
       <button class="icon-btn" onclick="toggleTheme()" id="theme-btn" title="Theme">🌙</button>
       <button class="icon-btn" onclick="toggleLanguage()" id="lang-btn">EN</button>
     </div>
   </header>
 
-  <!-- Main Content -->
   <main id="app-main">
 
     <!-- 1. Home -->
@@ -68,7 +71,7 @@
       </div>
 
       <div class="quick-actions">
-        <button class="btn secondary" onclick="switchTab('create')">+ <span data-i18n="newChart">نیا چارٹ</span></button>
+        <button class="btn secondary" onclick="switchTab('create')">+ <span data-i18n="newChart">نیا</span></button>
         <button class="btn secondary" onclick="openModal('wallet-modal')">💰 <span data-i18n="wallet">والٹ</span></button>
         <button class="btn secondary" onclick="openRandomChallenge()">🎲 <span data-i18n="challenge">چیلنج</span></button>
         <button class="btn secondary" onclick="undoLastAction()">↩ <span data-i18n="undo">ان ڈو</span></button>
@@ -82,7 +85,7 @@
           </div>
           <div class="row-gap">
             <button class="btn small outline" onclick="openEditActiveChart()" data-i18n="edit">ایڈٹ</button>
-            <button class="btn small outline" onclick="switchTab('charts')" data-i18n="changeChart">چارٹ بدلیں</button>
+            <button class="btn small outline" onclick="switchTab('charts')" data-i18n="changeChart">بدلیں</button>
           </div>
         </div>
         <div class="legend-row">
@@ -112,7 +115,7 @@
 
     <!-- 3. Create Custom Chart -->
     <section id="tab-create" class="tab-view">
-      <h2 data-i18n="createChartTitle">نیا کسٹم چارٹ بنائیں</h2>
+      <h2 data-i18n="createChartTitle" style="margin-bottom:10px;">نیا کسٹم چارٹ بنائیں</h2>
       <form id="custom-chart-form" class="card form-card" onsubmit="saveCustomChart(event)">
         <label>
           <span data-i18n="chartName">چارٹ کا نام</span>
@@ -167,10 +170,10 @@
 
     <!-- 5. Statistics, Goals & Badges -->
     <section id="tab-stats" class="tab-view">
-      <h2 data-i18n="statistics">اعداد و شمار</h2>
+      <h2 data-i18n="statistics" style="margin-bottom:10px;">اعداد و شمار</h2>
       <div class="stats-grid" id="stats-cards"></div>
       <div class="card">
-        <h3 data-i18n="monthlyGraph">چارٹس کی تکمیل کا گراف</h3>
+        <h3 data-i18n="chartsProgressGraph" style="margin-bottom:8px;">چارٹس کی تکمیل کا گراف</h3>
         <div id="monthly-chart-svg"></div>
       </div>
       <div class="card">
@@ -181,14 +184,14 @@
         <div id="goals-list"></div>
       </div>
       <div class="card">
-        <h3 data-i18n="achievements">کامیابیاں</h3>
+        <h3 data-i18n="achievements" style="margin-bottom:8px;">کامیابیاں</h3>
         <div id="achievements-grid" class="badges-grid"></div>
       </div>
     </section>
 
     <!-- 6. Settings -->
     <section id="tab-settings" class="tab-view">
-      <h2 data-i18n="settings">سیٹنگز</h2>
+      <h2 data-i18n="settings" style="margin-bottom:10px;">سیٹنگز</h2>
       <div class="card settings-list">
         <button class="setting-row" onclick="toggleLanguage()">
           <span data-i18n="language">زبان</span>
@@ -200,7 +203,7 @@
         </button>
         <button class="setting-row" onclick="setupPin()">
           <span data-i18n="pinLock">PIN لاک</span>
-          <strong id="settings-pin-label">بند</strong>
+          <strong id="settings-pin-label">Off</strong>
         </button>
         <button class="setting-row" onclick="exportJSON()">
           <span data-i18n="backupJson">بیک اپ JSON</span>
@@ -224,16 +227,16 @@
           <span>🗑️</span>
         </button>
       </div>
-      <p class="footer-sign">AK Designs — Offline First</p>
+      <p class="footer-sign">GridWallet by AK Designs</p>
     </section>
 
   </main>
 
-  <!-- Modal: Tile Note / Action -->
+  <!-- Modals -->
   <div id="tile-modal" class="modal hidden">
     <div class="modal-card">
       <h3 id="tile-modal-title">#1</h3>
-      <p id="tile-modal-amount">Rs. 0</p>
+      <p id="tile-modal-amount" class="modal-amt">Rs. 0</p>
       <div class="status-btns">
         <button class="btn primary" onclick="applyTileModal('tick')">✔</button>
         <button class="btn outline" onclick="applyTileModal('cross')">✖</button>
@@ -247,7 +250,6 @@
     </div>
   </div>
 
-  <!-- Modal: Edit Chart -->
   <div id="edit-chart-modal" class="modal hidden">
     <div class="modal-card">
       <h3 data-i18n="editChart">چارٹ ایڈٹ کریں</h3>
@@ -258,7 +260,6 @@
     </div>
   </div>
 
-  <!-- Modal: Edit Log -->
   <div id="edit-log-modal" class="modal hidden">
     <div class="modal-card">
       <h3 data-i18n="editLog">ریکارڈ ایڈٹ کریں</h3>
@@ -270,7 +271,6 @@
     </div>
   </div>
 
-  <!-- Modal: Wallet -->
   <div id="wallet-modal" class="modal hidden">
     <div class="modal-card">
       <h3 data-i18n="wallet">ورچوئل والٹ</h3>
@@ -284,8 +284,8 @@
           <option value="deposit" data-i18n="depositOpt">ڈپازٹ (+)</option>
           <option value="withdraw" data-i18n="withdrawOpt">واپسی (-)</option>
         </select>
-        <input type="number" id="w-amount" min="1" required>
-        <input type="text" id="w-note">
+        <input type="number" id="w-amount" min="1" required placeholder="Amount">
+        <input type="text" id="w-note" placeholder="Note">
         <button type="submit" class="btn primary full" data-i18n="save">محفوظ کریں</button>
       </form>
       <div id="wallet-history" class="mini-list"></div>
@@ -293,13 +293,12 @@
     </div>
   </div>
 
-  <!-- Modal: Add Goal -->
   <div id="goal-modal" class="modal hidden">
     <div class="modal-card">
       <h3 data-i18n="addGoal">نیا گول</h3>
       <form onsubmit="addGoal(event)" class="form-card">
-        <input type="text" id="g-name" required>
-        <input type="number" id="g-target" min="100" required>
+        <input type="text" id="g-name" required placeholder="Goal name">
+        <input type="number" id="g-target" min="100" required placeholder="Target">
         <input type="date" id="g-date">
         <button type="submit" class="btn primary full" data-i18n="save">محفوظ کریں</button>
       </form>
