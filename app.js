@@ -1,59 +1,64 @@
-const STORAGE_KEY = "personal_savings_tracker_v2";
+const STORAGE_KEY = "gridwallet_pkr_v4";
 let currentFilter = "all";
 let modalTileIndex = null;
+let editingChartId = null;
 let editingLogId = null;
-let lastAction = null;
+let undoStack = [];
+let pressTimer = null;
+let triggeredLong = false;
 
 const I18N = {
   ur: {
-    appTitle: "سیونگ ٹریکر", subtitle: "پاکستانی روپے بچت چارٹ", totalSaved: "کل بچت",
-    todaySaved: "آج کی بچت", remaining: "باقی رقم", streak: "اسٹریک", daysUnit: "دن",
-    newChart: "نیا چارٹ", wallet: "والٹ", challenge: "چیلنج", undo: "ان ڈو",
-    edit: "ایڈٹ", changeChart: "چارٹ بدلیں", tick: "ٹک", cross: "کراس", empty: "خالی",
-    gridHint: "ٹیپ: ٹک/کراس/خالی | لانگ پریس: نوٹ و ایڈٹ", myCharts: "میرے چارٹس",
-    create: "بنائیں", all: "سب", preset: "پری میڈ", custom: "کسٹم", completed: "مکمل",
-    createChartTitle: "نیا کسٹم چارٹ بنائیں", chartName: "چارٹ کا نام",
-    boxCount: "باکسز کی تعداد", distributionMode: "رقم کی ترتیب",
-    modeFixed: "فکسڈ (Fixed)", modeInc: "بڑھتی ہوئی (Incremental)", modeRand: "رینڈم (Random)",
-    baseAmount: "بنیادی رقم", chartColor: "رنگ", saveChart: "چارٹ محفوظ کریں",
-    history: "ریکارڈ / ہسٹری", calendarView: "کیلنڈر ویو", searchPlaceholder: "تلاش کریں...",
-    statistics: "اعداد و شمار", monthlyGraph: "چارٹس کی تکمیل کا گراف", goals: "سیونگ گولز",
-    addGoal: "گول", achievements: "کامیابیاں", settings: "سیٹنگز", language: "زبان",
-    theme: "تھیم", pinLock: "PIN لاک", backupJson: "بیک اپ JSON", restoreJson: "ریسٹور JSON",
-    exportCsv: "ایکسپورٹ CSV", exportPdf: "پرنٹ / PDF", resetAll: "ری سیٹ",
-    noteLabel: "نوٹ", close: "بند کریں", save: "محفوظ کریں", editChart: "چارٹ ایڈٹ کریں",
-    editLog: "ریکارڈ ایڈٹ کریں", deposits: "جمع", withdrawals: "نکالی", balance: "بیلنس",
-    depositOpt: "ڈپازٹ (+)", withdrawOpt: "واپسی (-)",
-    navHome: "ہوم", navCharts: "چارٹس", navCreate: "نیا", navHistory: "ہسٹری",
-    navStats: "رپورٹس", navSettings: "سیٹنگز", pinTitle: "ایپ لاک",
+    subtitle: "پاکستانی روپے بچت چارٹ", totalSaved: "کل بچت", todaySaved: "آج کی بچت",
+    remaining: "باقی رقم", streak: "اسٹریک", daysUnit: "دن", newChart: "نیا",
+    wallet: "والٹ", challenge: "چیلنج", undo: "ان ڈو", edit: "ایڈٹ", changeChart: "بدلیں",
+    tick: "ٹک", cross: "کراس", empty: "خالی", gridHint: "ٹیپ: ٹک/کراس/خالی | لانگ پریس: نوٹ و ایڈٹ",
+    myCharts: "میرے چارٹس", create: "بنائیں", all: "سب", preset: "پری میڈ", custom: "کسٹم",
+    completed: "مکمل", createChartTitle: "نیا کسٹم چارٹ بنائیں", chartName: "چارٹ کا نام",
+    boxCount: "باکسز کی تعداد", distributionMode: "رقم کی ترتیب", modeFixed: "فکسڈ (Fixed)",
+    modeInc: "بڑھتی ہوئی (Incremental)", modeRand: "رینڈم (Random)", baseAmount: "بنیادی رقم",
+    chartColor: "رنگ", saveChart: "چارٹ محفوظ کریں", history: "ریکارڈ / ہسٹری",
+    calendarView: "کیلنڈر ویو", searchPlaceholder: "تلاش کریں...", statistics: "اعداد و شمار",
+    chartsProgressGraph: "چارٹس کی تکمیل کا گراف", goals: "سیونگ گولز", addGoal: "گول",
+    achievements: "کامیابیاں", settings: "سیٹنگز", language: "زبان", theme: "تھیم",
+    pinLock: "PIN لاک", backupJson: "بیک اپ JSON", restoreJson: "ریسٹور JSON",
+    exportCsv: "ایکسپورٹ CSV", exportPdf: "پرنٹ / PDF", resetAll: "ری سیٹ", noteLabel: "نوٹ",
+    close: "بند کریں", save: "محفوظ کریں", editChart: "چارٹ ایڈٹ کریں", editLog: "ریکارڈ ایڈٹ کریں",
+    deposits: "جمع", withdrawals: "نکالی", balance: "بیلنس", depositOpt: "ڈپازٹ (+)",
+    withdrawOpt: "واپسی (-)", navHome: "ہوم", navCharts: "چارٹس", navCreate: "نیا",
+    navHistory: "ہسٹری", navStats: "رپورٹس", navSettings: "سیٹنگز", pinTitle: "ایپ لاک",
     pinPrompt: "4 ہندسوں کا PIN درج کریں", unlock: "کھولیں", openBtn: "کھولیں", delBtn: "حذف"
   },
   en: {
-    appTitle: "Savings Tracker", subtitle: "PKR Savings Grid App", totalSaved: "Total Saved",
-    todaySaved: "Today", remaining: "Remaining", streak: "Streak", daysUnit: "days",
-    newChart: "New Chart", wallet: "Wallet", challenge: "Challenge", undo: "Undo",
-    edit: "Edit", changeChart: "Switch", tick: "Tick", cross: "Cross", empty: "Empty",
-    gridHint: "Tap: Tick/Cross/Clear | Long press: Note & Edit", myCharts: "My Charts",
-    create: "Create", all: "All", preset: "Preset", custom: "Custom", completed: "Completed",
-    createChartTitle: "Create Custom Chart", chartName: "Chart Name",
-    boxCount: "Number of Boxes", distributionMode: "Amount Mode",
-    modeFixed: "Fixed", modeInc: "Incremental", modeRand: "Random",
-    baseAmount: "Base Amount", chartColor: "Color", saveChart: "Save Chart",
-    history: "History & Records", calendarView: "Calendar View", searchPlaceholder: "Search...",
-    statistics: "Statistics", monthlyGraph: "Chart Completion Graph", goals: "Savings Goals",
-    addGoal: "Goal", achievements: "Achievements", settings: "Settings", language: "Language",
-    theme: "Theme", pinLock: "PIN Lock", backupJson: "Backup JSON", restoreJson: "Restore JSON",
-    exportCsv: "Export CSV", exportPdf: "Print / PDF", resetAll: "Reset All",
-    noteLabel: "Note", close: "Close", save: "Save", editChart: "Edit Chart",
-    editLog: "Edit Record", deposits: "Deposits", withdrawals: "Withdrawals", balance: "Balance",
-    depositOpt: "Deposit (+)", withdrawOpt: "Withdraw (-)",
-    navHome: "Home", navCharts: "Charts", navCreate: "Create", navHistory: "History",
-    navStats: "Stats", navSettings: "Settings", pinTitle: "App Lock",
+    subtitle: "PKR Savings Grid App", totalSaved: "Total Saved", todaySaved: "Today",
+    remaining: "Remaining", streak: "Streak", daysUnit: "days", newChart: "New",
+    wallet: "Wallet", challenge: "Challenge", undo: "Undo", edit: "Edit", changeChart: "Switch",
+    tick: "Tick", cross: "Cross", empty: "Empty", gridHint: "Tap: Tick/Cross/Clear | Long press: Note & Edit",
+    myCharts: "My Charts", create: "Create", all: "All", preset: "Preset", custom: "Custom",
+    completed: "Completed", createChartTitle: "Create Custom Chart", chartName: "Chart Name",
+    boxCount: "Number of Boxes", distributionMode: "Amount Mode", modeFixed: "Fixed",
+    modeInc: "Incremental", modeRand: "Random", baseAmount: "Base Amount",
+    chartColor: "Color", saveChart: "Save Chart", history: "History & Records",
+    calendarView: "Calendar View", searchPlaceholder: "Search...", statistics: "Statistics",
+    chartsProgressGraph: "Charts Completion Graph", goals: "Savings Goals", addGoal: "Goal",
+    achievements: "Achievements", settings: "Settings", language: "Language", theme: "Theme",
+    pinLock: "PIN Lock", backupJson: "Backup JSON", restoreJson: "Restore JSON",
+    exportCsv: "Export CSV", exportPdf: "Print / PDF", resetAll: "Reset All", noteLabel: "Note",
+    close: "Close", save: "Save", editChart: "Edit Chart", editLog: "Edit Record",
+    deposits: "Deposits", withdrawals: "Withdrawals", balance: "Balance", depositOpt: "Deposit (+)",
+    withdrawOpt: "Withdraw (-)", navHome: "Home", navCharts: "Charts", navCreate: "Create",
+    navHistory: "History", navStats: "Stats", navSettings: "Settings", pinTitle: "App Lock",
     pinPrompt: "Enter 4-digit PIN", unlock: "Unlock", openBtn: "Open", delBtn: "Delete"
   }
 };
 
-function todayISO() { return new Date().toISOString().slice(0, 10); }
+// Local PKT-safe date string (YYYY-MM-DD)
+function localDateISO(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
 
 function buildTiles(count, mode, base) {
   const tiles = [];
@@ -82,12 +87,15 @@ function createPresetCharts() {
 }
 
 function defaultState() {
-  return { version: 2, activeChartId: "p_30", settings: { lang: "ur", theme: "light", pin: "" }, charts: createPresetCharts(), logs: [], wallet: [], goals: [] };
+  return { version: 4, activeChartId: "p_30", settings: { lang: "ur", theme: "light", pin: "" }, charts: createPresetCharts(), logs: [], wallet: [], goals: [] };
 }
 
 let state = loadState();
 function loadState() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultState(); } catch { return defaultState(); }
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    return parsed && Array.isArray(parsed.charts) && parsed.charts.length ? parsed : defaultState();
+  } catch { return defaultState(); }
 }
 function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 function t(key) { return (I18N[state.settings.lang] || I18N.ur)[key] || key; }
@@ -114,12 +122,12 @@ function applyTranslations() {
 function getActiveChart() { return state.charts.find(c => c.id === state.activeChartId) || state.charts[0]; }
 function chartSaved(chart) { return chart.tiles.filter(x => x.status === "tick").reduce((s, x) => s + x.amount, 0); }
 function totalAllSaved() { return state.charts.reduce((sum, c) => sum + chartSaved(c), 0); }
-function todayTotal() { return state.logs.filter(l => l.date === todayISO() && l.action === "tick").reduce((s, l) => s + l.amount, 0); }
+function todayTotal() { const td = localDateISO(); return state.logs.filter(l => l.date === td && l.action === "tick").reduce((s, l) => s + l.amount, 0); }
 
 function calculateStreak() {
   const days = new Set(state.logs.filter(l => l.action === "tick").map(l => l.date));
   let streak = 0, d = new Date();
-  while (days.has(d.toISOString().slice(0, 10))) { streak++; d.setDate(d.getDate() - 1); }
+  while (days.has(localDateISO(d))) { streak++; d.setDate(d.getDate() - 1); }
   return streak;
 }
 
@@ -150,20 +158,36 @@ function renderHome() {
   document.getElementById("active-chart-title").textContent = chart.title;
   document.getElementById("active-chart-meta").textContent = `${doneCount} / ${chart.tiles.length}`;
 
-  const grid = document.getElementById("active-chart-grid");
-  grid.innerHTML = "";
+  const frag = document.createDocumentFragment();
   chart.tiles.forEach(tile => {
     const div = document.createElement("div");
     div.className = "tile " + (tile.status !== "none" ? tile.status : "");
+    div.dataset.index = tile.index;
     const mark = tile.status === "tick" ? " ✔" : tile.status === "cross" ? " ✖" : "";
     div.innerHTML = `<span class="t-idx">#${tile.index}${mark}</span><span class="t-amt">${tile.amount}</span>`;
+    frag.appendChild(div);
+  });
+  document.getElementById("active-chart-grid").replaceChildren(frag);
+}
 
-    let timer, longPressed = false;
-    div.addEventListener("pointerdown", () => { longPressed = false; timer = setTimeout(() => { longPressed = true; openTileModal(tile.index); }, 450); });
-    div.addEventListener("pointerup", () => clearTimeout(timer));
-    div.addEventListener("pointerleave", () => clearTimeout(timer));
-    div.addEventListener("click", () => { if (!longPressed) toggleTile(tile.index); });
-    grid.appendChild(div);
+// Single event delegation for fast 365-tile grids
+function bindGridEvents() {
+  const grid = document.getElementById("active-chart-grid");
+  const clear = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+  grid.addEventListener("pointerdown", e => {
+    const tileEl = e.target.closest(".tile");
+    if (!tileEl) return;
+    triggeredLong = false;
+    const idx = parseInt(tileEl.dataset.index, 10);
+    pressTimer = setTimeout(() => { triggeredLong = true; openTileModal(idx); }, 450);
+  });
+  grid.addEventListener("pointerup", clear);
+  grid.addEventListener("pointercancel", clear);
+  grid.addEventListener("pointerleave", clear);
+  grid.addEventListener("click", e => {
+    const tileEl = e.target.closest(".tile");
+    if (!tileEl || triggeredLong) return;
+    toggleTile(parseInt(tileEl.dataset.index, 10));
   });
 }
 
@@ -175,26 +199,41 @@ function toggleTile(index) {
 }
 
 function updateTileStatus(chart, tile, nextStatus, note) {
-  lastAction = { chartId: chart.id, tileIndex: tile.index, prevStatus: tile.status, prevNote: tile.note };
-  tile.status = nextStatus; tile.note = note; tile.markedAt = nextStatus === "none" ? null : new Date().toISOString();
+  const prevSnap = {
+    chartId: chart.id, tileIndex: tile.index, status: tile.status,
+    note: tile.note, markedAt: tile.markedAt, logs: state.logs.map(l => ({ ...l }))
+  };
+  tile.status = nextStatus;
+  tile.note = note;
+  tile.markedAt = nextStatus === "none" ? null : new Date().toISOString();
+
+  const tileKey = `${chart.id}:${tile.index}`;
+  state.logs = state.logs.filter(l => l.tileKey !== tileKey);
   if (nextStatus !== "none") {
-    state.logs.unshift({ id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5), chartId: chart.id, chartTitle: chart.title, tileIndex: tile.index, amount: tile.amount, action: nextStatus, date: todayISO(), note });
+    state.logs.unshift({
+      id: "log_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      tileKey, chartId: chart.id, chartTitle: chart.title, tileIndex: tile.index,
+      amount: tile.amount, action: nextStatus, date: localDateISO(), note
+    });
   }
+  undoStack.push(prevSnap);
+  if (undoStack.length > 30) undoStack.shift();
   saveState(); renderHome();
 }
 
 function undoLastAction() {
-  if (!lastAction) return showToast("Undo N/A");
-  const chart = state.charts.find(c => c.id === lastAction.chartId);
-  const tile = chart.tiles.find(x => x.index === lastAction.tileIndex);
-  tile.status = lastAction.prevStatus; tile.note = lastAction.prevNote;
-  state.logs.shift(); lastAction = null;
+  const snap = undoStack.pop();
+  if (!snap) return showToast(state.settings.lang === "en" ? "Nothing to undo" : "کوئی پچھلی تبدیلی نہیں");
+  const chart = state.charts.find(c => c.id === snap.chartId);
+  const tile = chart && chart.tiles.find(x => x.index === snap.tileIndex);
+  if (tile) { tile.status = snap.status; tile.note = snap.note; tile.markedAt = snap.markedAt; }
+  state.logs = snap.logs;
   saveState(); renderHome(); showToast("↩");
 }
 
 function openRandomChallenge() {
   const pending = getActiveChart().tiles.filter(x => x.status === "none");
-  if (!pending.length) return showToast("100%");
+  if (!pending.length) return showToast("100% Completed!");
   openTileModal(pending[Math.floor(Math.random() * pending.length)].index);
 }
 
@@ -227,38 +266,42 @@ function renderChartsList() {
 
 function selectChart(id) { state.activeChartId = id; saveState(); switchTab("home"); }
 function deleteChart(id) {
+  if (!confirm("Delete chart?")) return;
   state.charts = state.charts.filter(c => c.id !== id);
+  state.logs = state.logs.filter(l => l.chartId !== id);
   if (state.activeChartId === id) state.activeChartId = state.charts[0].id;
   saveState(); renderChartsList();
 }
 
 function openEditActiveChart() { openEditChartById(getActiveChart().id); }
 function openEditChartById(id) {
-  state.editingChartId = id;
+  editingChartId = id;
   const c = state.charts.find(x => x.id === id);
+  if (!c) return;
   document.getElementById("edit-chart-title").value = c.title;
   document.getElementById("edit-chart-color").value = c.color || "#0f2744";
   openModal("edit-chart-modal");
 }
 function saveChartEdit() {
-  const c = state.charts.find(x => x.id === state.editingChartId);
+  const c = state.charts.find(x => x.id === editingChartId);
   if (!c) return;
   c.title = document.getElementById("edit-chart-title").value.trim() || c.title;
   c.color = document.getElementById("edit-chart-color").value;
+  state.logs.forEach(l => { if (l.chartId === c.id) l.chartTitle = c.title; });
   saveState(); closeModal("edit-chart-modal"); renderHome(); renderChartsList();
 }
 
 function saveCustomChart(e) {
   e.preventDefault();
   const title = document.getElementById("cc-name").value.trim();
-  const boxes = parseInt(document.getElementById("cc-boxes").value, 10);
+  const boxes = Math.min(365, Math.max(5, parseInt(document.getElementById("cc-boxes").value, 10)));
   const mode = document.getElementById("cc-mode").value;
-  const amount = parseInt(document.getElementById("cc-amount").value, 10);
+  const amount = Math.max(10, parseInt(document.getElementById("cc-amount").value, 10));
   const color = document.getElementById("cc-color").value;
   const tiles = buildTiles(boxes, mode, amount);
   const ch = { id: "custom_" + Date.now(), title, type: "custom", color, tiles, targetTotal: tiles.reduce((s, x) => s + x.amount, 0), createdAt: new Date().toISOString() };
   state.charts.unshift(ch); state.activeChartId = ch.id;
-  saveState(); e.target.reset(); switchTab("home");
+  saveState(); e.target.reset(); switchTab("home"); showToast("Chart saved");
 }
 
 /* Calendar & History */
@@ -294,6 +337,7 @@ function renderHistory() {
 function openEditLog(id) {
   editingLogId = id;
   const l = state.logs.find(x => x.id === id);
+  if (!l) return;
   document.getElementById("edit-log-date").value = l.date;
   document.getElementById("edit-log-amount").value = l.amount;
   document.getElementById("edit-log-note").value = l.note || "";
@@ -303,11 +347,23 @@ function saveLogEdit() {
   const l = state.logs.find(x => x.id === editingLogId);
   if (!l) return;
   l.date = document.getElementById("edit-log-date").value || l.date;
-  l.amount = parseInt(document.getElementById("edit-log-amount").value, 10) || l.amount;
+  l.amount = Math.max(1, parseInt(document.getElementById("edit-log-amount").value, 10) || l.amount);
   l.note = document.getElementById("edit-log-note").value.trim();
+  const chart = state.charts.find(c => c.id === l.chartId);
+  const tile = chart && chart.tiles.find(t => t.index === l.tileIndex);
+  if (tile) { tile.amount = l.amount; tile.note = l.note; chart.targetTotal = chart.tiles.reduce((s, x) => s + x.amount, 0); }
   saveState(); closeModal("edit-log-modal"); renderHistory(); renderHome();
 }
-function deleteLog(id) { state.logs = state.logs.filter(x => x.id !== id); saveState(); renderHistory(); renderHome(); }
+function deleteLog(id) {
+  const l = state.logs.find(x => x.id === id);
+  if (l) {
+    const chart = state.charts.find(c => c.id === l.chartId);
+    const tile = chart && chart.tiles.find(t => t.index === l.tileIndex);
+    if (tile) { tile.status = "none"; tile.markedAt = null; }
+  }
+  state.logs = state.logs.filter(x => x.id !== id);
+  saveState(); renderHistory(); renderHome();
+}
 
 /* Stats, Goals, Badges */
 function renderStats() {
@@ -366,41 +422,95 @@ function renderWallet() {
   document.getElementById("w-total-in").textContent = fmt(dep);
   document.getElementById("w-total-out").textContent = fmt(wdr);
   document.getElementById("w-balance").textContent = fmt(dep - wdr);
-  document.getElementById("wallet-history").innerHTML = state.wallet.slice(0, 8).map(w =>
-    `<div class="row-between"><span>${w.type === "deposit" ? "+" : "-"} ${fmt(w.amount)}</span><small>${w.date}</small></div>`
-  ).join("");
+  document.getElementById("wallet-history").innerHTML = state.wallet.slice(0, 10).map(w =>
+    `<div class="mini-row"><span>${w.type === "deposit" ? "+" : "-"} ${fmt(w.amount)} <small>(${w.date})</small></span><button class="del-mini" onclick="deleteWalletEntry('${w.id}')">✖</button></div>`
+  ).join("") || "<small>—</small>";
 }
 function addWalletEntry(e) {
   e.preventDefault();
-  state.wallet.unshift({ id: "w_" + Date.now(), type: document.getElementById("w-type").value, amount: parseInt(document.getElementById("w-amount").value, 10), note: document.getElementById("w-note").value.trim(), date: todayISO() });
-  saveState(); e.target.reset(); renderWallet();
+  const amt = parseInt(document.getElementById("w-amount").value, 10);
+  if (!amt || amt < 1) return showToast("Invalid amount");
+  state.wallet.unshift({ id: "w_" + Date.now(), type: document.getElementById("w-type").value, amount: amt, note: document.getElementById("w-note").value.trim(), date: localDateISO() });
+  saveState(); e.target.reset(); renderWallet(); showToast("Saved");
 }
+function deleteWalletEntry(id) {
+  state.wallet = state.wallet.filter(w => w.id !== id);
+  saveState(); renderWallet();
+}
+
 function addGoal(e) {
   e.preventDefault();
-  state.goals.push({ id: "g_" + Date.now(), name: document.getElementById("g-name").value.trim(), target: parseInt(document.getElementById("g-target").value, 10), date: document.getElementById("g-date").value });
+  state.goals.push({ id: "g_" + Date.now(), name: document.getElementById("g-name").value.trim(), target: Math.max(100, parseInt(document.getElementById("g-target").value, 10)), date: document.getElementById("g-date").value });
   saveState(); e.target.reset(); closeModal("goal-modal"); renderStats();
 }
 
 function toggleTheme() { state.settings.theme = state.settings.theme === "light" ? "dark" : "light"; document.body.className = state.settings.theme; saveState(); applyTranslations(); }
 function toggleLanguage() { state.settings.lang = state.settings.lang === "ur" ? "en" : "ur"; saveState(); applyTranslations(); renderHome(); }
 function setupPin() {
-  if (state.settings.pin) { state.settings.pin = ""; saveState(); document.getElementById("settings-pin-label").textContent = "Off"; return; }
-  const p = prompt("4-digit PIN:");
-  if (p && /^\d{4}$/.test(p)) { state.settings.pin = p; saveState(); document.getElementById("settings-pin-label").textContent = "On"; }
+  if (state.settings.pin) {
+    state.settings.pin = ""; saveState();
+    document.getElementById("settings-pin-label").textContent = "Off";
+    return showToast("PIN removed");
+  }
+  const p = prompt("Enter 4-digit PIN:");
+  if (p === null) return;
+  if (/^\d{4}$/.test(p)) {
+    state.settings.pin = p; saveState();
+    document.getElementById("settings-pin-label").textContent = "On";
+    showToast("PIN enabled");
+  } else {
+    showToast("PIN must be 4 digits");
+  }
 }
 function unlockApp() {
-  if (document.getElementById("pin-input").value === state.settings.pin) document.getElementById("pin-lock-screen").classList.add("hidden");
-  else document.getElementById("pin-error").textContent = "Invalid PIN";
+  if (document.getElementById("pin-input").value === state.settings.pin) {
+    document.getElementById("pin-lock-screen").classList.add("hidden");
+    document.getElementById("pin-input").value = "";
+    document.getElementById("pin-error").textContent = "";
+  } else {
+    document.getElementById("pin-error").textContent = "Invalid PIN";
+  }
 }
-function exportJSON() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" })); a.download = `savings-${todayISO()}.json`; a.click(); }
-function importJSON(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { state = JSON.parse(r.result); saveState(); applyTranslations(); renderHome(); }; r.readAsText(f); }
-function exportCSV() { const rows = [["Date", "Chart", "Box", "Amount", "Action", "Note"], ...state.logs.map(l => [l.date, l.chartTitle, l.tileIndex, l.amount, l.action, l.note])]; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv" })); a.download = `savings-${todayISO()}.csv`; a.click(); }
-function resetAllData() { localStorage.removeItem(STORAGE_KEY); state = defaultState(); saveState(); applyTranslations(); renderHome(); }
+
+function exportJSON() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+  a.download = `gridwallet-${localDateISO()}.json`; a.click();
+}
+function importJSON(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const parsed = JSON.parse(r.result);
+      if (!parsed || !Array.isArray(parsed.charts) || !parsed.charts.length) return showToast("Invalid backup");
+      state = { ...defaultState(), ...parsed, settings: { ...defaultState().settings, ...(parsed.settings || {}) } };
+      undoStack = [];
+      saveState(); applyTranslations(); renderHome(); showToast("Restored");
+    } catch { showToast("JSON Error"); }
+  };
+  r.readAsText(f); e.target.value = "";
+}
+function exportCSV() {
+  const esc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = [["Date", "Chart", "Box", "Amount", "Action", "Note"], ...state.logs.map(l => [l.date, l.chartTitle, l.tileIndex, l.amount, l.action, l.note])];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([rows.map(r => r.map(esc).join(",")).join("\n")], { type: "text/csv" }));
+  a.download = `gridwallet-${localDateISO()}.csv`; a.click();
+}
+function resetAllData() {
+  if (!confirm("Reset all GridWallet data?")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = defaultState(); undoStack = [];
+  saveState(); applyTranslations(); renderHome(); showToast("Reset");
+}
 
 (function init() {
   document.body.className = state.settings.theme || "light";
   document.getElementById("settings-pin-label").textContent = state.settings.pin ? "On" : "Off";
   if (state.settings.pin) document.getElementById("pin-lock-screen").classList.remove("hidden");
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+  bindGridEvents();
   applyTranslations();
   renderHome();
 })();
