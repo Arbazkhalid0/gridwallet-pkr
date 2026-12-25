@@ -1,5 +1,5 @@
-const STORAGE_KEY = "gridwallet_pkr_v7";
-const LEGACY_KEYS = ["gridwallet_pkr_v6", "gridwallet_pkr_v5", "gridwallet_pkr_v4"];
+const STORAGE_KEY = "gridwallet_pkr_v8";
+const LEGACY_KEYS = ["gridwallet_pkr_v7", "gridwallet_pkr_v6", "gridwallet_pkr_v5", "gridwallet_pkr_v4"];
 
 function safeText(v) {
   return String(v ?? "").replace(/[<>]/g, "").trim();
@@ -45,7 +45,9 @@ function distributeTargetInteger(weights, targetTotal) {
   const minFloor = total >= count ? 1 : 0;
   const floors = raw.map(v => Math.max(minFloor, Math.floor(v)));
 
-  let diff = total - floors.reduce((a, b) => a + b, 0);
+  let sumFloors = floors.reduce((a, b) => a + b, 0);
+  let diff = total - sumFloors;
+
   if (diff > 0) {
     const order = raw.map((v, i) => ({ i, frac: v - Math.floor(v) })).sort((a, b) => b.frac - a.frac);
     for (let k = 0; k < diff; k++) floors[order[k % count].i] += 1;
@@ -63,7 +65,7 @@ function distributeTargetInteger(weights, targetTotal) {
   return floors;
 }
 
-function buildTiles(count, mode, totalAmount, manualAmounts = null, customWeights = null) {
+function buildTiles(count, mode, totalAmount, manualAmounts = null) {
   const n = Math.min(365, Math.max(2, Math.round(Number(count) || 2)));
   if (mode === "manual" && Array.isArray(manualAmounts) && manualAmounts.length) {
     return manualAmounts.slice(0, 365).map((raw, idx) => {
@@ -71,25 +73,13 @@ function buildTiles(count, mode, totalAmount, manualAmounts = null, customWeight
       return { index: idx + 1, label: `#${idx + 1}`, amount: amt, savedAmount: 0, status: "none", markedAt: null, note: "" };
     });
   }
-
-  let amounts;
-  if (mode === "fixed") {
-    const total = Math.max(1, Math.round(Number(totalAmount) || 0));
-    const unit = Math.max(1, Math.round(total / n));
-    amounts = Array.from({ length: n }, (_, i) => {
-      if (i < n - 1) return Math.min(unit, total);
-      return Math.max(0, total - unit * (n - 1));
-    });
-    if (amounts.reduce((a, b) => a + b, 0) !== total) {
-      amounts = distributeTargetInteger(Array(n).fill(1), total);
-    }
-  } else {
-    const weights = Array.isArray(customWeights) && customWeights.length === n
-      ? customWeights
-      : Array.from({ length: n }, (_, i) => (mode === "incremental" ? i + 1 : mode === "random" ? (i % 5) + 1 : 1));
-    amounts = distributeTargetInteger(weights, totalAmount);
+  const weights = [];
+  for (let i = 1; i <= n; i++) {
+    if (mode === "incremental") weights.push(i);
+    else if (mode === "random") weights.push((i % 5) + 1);
+    else weights.push(1);
   }
-
+  const amounts = distributeTargetInteger(weights, totalAmount);
   return amounts.map((amount, idx) => ({
     index: idx + 1, label: `#${idx + 1}`, amount, savedAmount: 0, status: "none", markedAt: null, note: ""
   }));
@@ -108,19 +98,12 @@ function createPresetCharts() {
     ["p_500k", "500,000 روپے Savings Chart", 100, "fixed", 5000, "#92400e"]
   ];
   return specs.map(([id, title, n, mode, base, color]) => {
-    const tiles = Array.from({ length: n }, (_, idx) => ({
-      index: idx + 1,
-      label: `#${idx + 1}`,
-      amount: mode === "incremental" ? base * (idx + 1) : base,
-      savedAmount: 0,
-      status: "none",
-      markedAt: null,
-      note: ""
-    }));
-    return {
-      id, title, type: "preset", category: "Personal", mode, color,
-      archived: false, tiles, targetTotal: tiles.reduce((s, t) => s + t.amount, 0), createdAt: localDateISO()
-    };
+    const tiles = [];
+    for (let i = 1; i <= n; i++) {
+      const amt = mode === "incremental" ? base * i : base;
+      tiles.push({ index: i, label: `#${i}`, amount: amt, savedAmount: 0, status: "none", markedAt: null, note: "" });
+    }
+    return { id, title, type: "preset", category: "Personal", mode, color, archived: false, tiles, targetTotal: tiles.reduce((s, t) => s + t.amount, 0), createdAt: localDateISO() };
   });
 }
 
@@ -128,16 +111,7 @@ function defaultState() {
   return {
     version: 7,
     activeChartId: "p_30",
-    settings: {
-      userName: "ایاز خالد",
-      lang: "ur",
-      theme: "light",
-      pinHash: "",
-      failedPins: 0,
-      lockUntil: 0,
-      lastBackupDate: "",
-      includeArchivedInTotal: false
-    },
+    settings: { lang: "ur", theme: "light", profileName: "دوست", pinHash: "", failedPins: 0, lockUntil: 0, lastBackupDate: "" },
     categories: defaultCategories(),
     charts: createPresetCharts(),
     templates: [],
@@ -182,8 +156,8 @@ function migrateState(raw) {
   return {
     ...base,
     ...raw,
-    version: 7,
-    settings: { ...base.settings, ...(raw.settings || {}) },
+    version: 8,
+    settings: { ...base.settings, ...(raw.settings || {}), profileName: safeText((raw.settings || {}).profileName || "دوست").slice(0, 32) },
     categories: Array.isArray(raw.categories) && raw.categories.length ? raw.categories : base.categories,
     charts,
     transactions: tx,
@@ -209,7 +183,7 @@ function loadState() {
 function saveState(state) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    if (typeof showToast === "function") showToast("Storage save error");
+  } catch (err) {
+    if (typeof showToast === "function") showToast("Storage full / save error");
   }
 }
