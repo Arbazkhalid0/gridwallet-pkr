@@ -6,16 +6,22 @@ function safeText(v) {
 }
 
 function localDateISO(d = new Date()) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const dt = d instanceof Date ? d : new Date(d);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
 }
 
-function localDateTimeStr(d = new Date()) {
-  return `${localDateISO(d)} ${d.toTimeString().slice(0, 5)}`;
+function parseISODate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+  return dt;
 }
 
 async function hashPin(pin, salt = "gw_pkr_salt_v1") {
   const data = new TextEncoder().encode(`${salt}:${pin}`);
-  if (crypto && crypto.subtle) {
+  if (typeof crypto !== "undefined" && crypto.subtle) {
     const buf = await crypto.subtle.digest("SHA-256", data);
     return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
   }
@@ -28,50 +34,73 @@ function defaultCategories() {
   return ["Personal", "Emergency", "Shopping", "Education", "Travel", "Electronics", "Family", "Other"];
 }
 
+function distributeTargetInteger(weights, targetTotal) {
+  const count = weights.length;
+  if (!count) return [];
+  const total = Math.max(0, Math.round(Number(targetTotal) || 0));
+  if (total === 0) return Array(count).fill(0);
+
+  const sumW = weights.reduce((a, b) => a + Math.max(0, Number(b) || 0), 0) || count;
+  const raw = weights.map(w => (Math.max(0, Number(w) || 0) / sumW) * total);
+  const minFloor = total >= count ? 1 : 0;
+  const floors = raw.map(v => Math.max(minFloor, Math.floor(v)));
+
+  let sumFloors = floors.reduce((a, b) => a + b, 0);
+  let diff = total - sumFloors;
+
+  if (diff > 0) {
+    const order = raw.map((v, i) => ({ i, frac: v - Math.floor(v) })).sort((a, b) => b.frac - a.frac);
+    for (let k = 0; k < diff; k++) floors[order[k % count].i] += 1;
+  } else if (diff < 0) {
+    let need = -diff;
+    const order = floors.map((v, i) => ({ i, v })).sort((a, b) => b.v - a.v);
+    let guard = 0;
+    while (need > 0 && guard++ < count * 20) {
+      for (const item of order) {
+        if (need === 0) break;
+        if (floors[item.i] > 0) { floors[item.i] -= 1; need--; }
+      }
+    }
+  }
+  return floors;
+}
+
 function buildTiles(count, mode, totalAmount, manualAmounts = null) {
+  const n = Math.min(365, Math.max(2, Math.round(Number(count) || 2)));
   if (mode === "manual" && Array.isArray(manualAmounts) && manualAmounts.length) {
-    return manualAmounts.map((raw, idx) => {
+    return manualAmounts.slice(0, 365).map((raw, idx) => {
       const amt = Math.max(1, Math.round(Number(raw) || 0));
       return { index: idx + 1, label: `#${idx + 1}`, amount: amt, savedAmount: 0, status: "none", markedAt: null, note: "" };
     });
   }
   const weights = [];
-  for (let i = 1; i <= count; i++) {
+  for (let i = 1; i <= n; i++) {
     if (mode === "incremental") weights.push(i);
-    else if (mode === "random") weights.push(Math.floor(Math.random() * 5) + 1);
+    else if (mode === "random") weights.push((i % 5) + 1);
     else weights.push(1);
   }
-  const sumW = weights.reduce((a, b) => a + b, 0) || 1;
-  const raw = weights.map(w => (w / sumW) * totalAmount);
-  const floors = raw.map(v => Math.max(1, Math.floor(v)));
-  let diff = totalAmount - floors.reduce((a, b) => a + b, 0);
-  const order = raw.map((v, idx) => ({ idx, frac: v - Math.floor(v) })).sort((a, b) => (diff >= 0 ? b.frac - a.frac : a.frac - b.frac));
-  let guard = 0;
-  while (diff !== 0 && order.length && guard++ < order.length * 8) {
-    const k = order[guard % order.length].idx;
-    if (diff > 0) { floors[k] += 1; diff--; } else if (floors[k] > 1) { floors[k] -= 1; diff++; }
-  }
-  const curSum = floors.reduce((a, b) => a + b, 0);
-  if (curSum !== totalAmount && floors.length) floors[floors.length - 1] = Math.max(0, floors[floors.length - 1] + (totalAmount - curSum));
-  return floors.map((amount, idx) => ({ index: idx + 1, label: `#${idx + 1}`, amount, savedAmount: 0, status: "none", markedAt: null, note: "" }));
+  const amounts = distributeTargetInteger(weights, totalAmount);
+  return amounts.map((amount, idx) => ({
+    index: idx + 1, label: `#${idx + 1}`, amount, savedAmount: 0, status: "none", markedAt: null, note: ""
+  }));
 }
 
 function createPresetCharts() {
   const specs = [
-    ["p_30", "30 Days Savings Challenge", 30, "fixed", 500, "#0f2744"],
-    ["p_50", "50 Days Savings Challenge", 50, "fixed", 500, "#1d4ed8"],
-    ["p_100", "100 Days Savings Challenge", 100, "incremental", 100, "#0f766e"],
+    ["p_30", "30 Days Savings Challenge", 30, "fixed", 500, "#14243A"],
+    ["p_50", "50 Days Savings Challenge", 50, "fixed", 500, "#203B5D"],
+    ["p_100", "100 Days Savings Challenge", 100, "incremental", 100, "#20A67A"],
     ["p_365", "365 Days Savings Challenge", 365, "fixed", 200, "#334155"],
     ["p_52w", "52 Weeks Savings Challenge", 52, "incremental", 100, "#7c2d12"],
     ["p_10k", "10,000 روپے Savings Chart", 20, "fixed", 500, "#15803d"],
-    ["p_50k", "50,000 روپے Savings Chart", 50, "fixed", 1000, "#0f2744"],
+    ["p_50k", "50,000 روپے Savings Chart", 50, "fixed", 1000, "#14243A"],
     ["p_100k", "100,000 روپے Savings Chart", 50, "fixed", 2000, "#4338ca"],
     ["p_500k", "500,000 روپے Savings Chart", 100, "fixed", 5000, "#92400e"]
   ];
   return specs.map(([id, title, n, mode, base, color]) => {
     const tiles = [];
     for (let i = 1; i <= n; i++) {
-      const amt = mode === "incremental" ? base * i : mode === "random" ? base * ((i % 5) + 1) : base;
+      const amt = mode === "incremental" ? base * i : base;
       tiles.push({ index: i, label: `#${i}`, amount: amt, savedAmount: 0, status: "none", markedAt: null, note: "" });
     }
     return { id, title, type: "preset", category: "Personal", mode, color, archived: false, tiles, targetTotal: tiles.reduce((s, t) => s + t.amount, 0), createdAt: localDateISO() };
@@ -119,9 +148,9 @@ function migrateState(raw) {
     chartTitle: safeText(l.chartTitle || ""),
     boxId: l.tileIndex || null,
     type: l.action === "tick" ? "deposit" : "correction",
-    amount: Math.round(Number(l.amount) || 0),
+    amount: Math.max(0, Math.round(Number(l.amount) || 0)),
     prevAmount: 0,
-    newAmount: Math.round(Number(l.amount) || 0),
+    newAmount: Math.max(0, Math.round(Number(l.amount) || 0)),
     note: safeText(l.note || "")
   }));
   return {
@@ -134,7 +163,7 @@ function migrateState(raw) {
     transactions: tx,
     walletLedger: Array.isArray(raw.walletLedger) ? raw.walletLedger : (raw.wallet || []),
     envelopes: Array.isArray(raw.envelopes) ? raw.envelopes : [],
-    goals: (Array.isArray(raw.goals) ? raw.goals : []).map(g => ({ ...g, allocatedAmount: Number(g.allocatedAmount) || 0, chartId: g.chartId || "" })),
+    goals: (Array.isArray(raw.goals) ? raw.goals : []).map(g => ({ ...g, allocatedAmount: Math.max(0, Number(g.allocatedAmount) || 0), chartId: g.chartId || "" })),
     trash: { charts: (raw.trash && raw.trash.charts) || [], records: (raw.trash && raw.trash.records) || [] }
   };
 }
@@ -152,5 +181,9 @@ function loadState() {
 }
 
 function saveState(state) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    if (typeof showToast === "function") showToast("Storage full / save error");
+  }
 }
