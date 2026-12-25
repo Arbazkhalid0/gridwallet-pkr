@@ -13,39 +13,39 @@
 <body class="light">
 
   <div id="update-banner" class="update-banner hidden" role="status">
-    <span data-i18n="updateAvailable">نیا ورژن دستیاب ہے</span>
-    <button type="button" class="btn small primary" onclick="location.reload()" data-i18n="updateNow">اپ ڈیٹ</button>
+    <span>نیا ورژن دستیاب ہے</span>
+    <button type="button" class="btn small primary" onclick="location.reload()">اپ ڈیٹ</button>
   </div>
 
   <!-- PIN Lock -->
   <div id="pin-lock-screen" class="pin-overlay hidden" role="dialog" aria-modal="true">
     <div class="pin-box">
-      <div class="brand-mark lg" aria-hidden="true">GW</div>
-      <h2 data-i18n="pinTitle">ایپ لاک</h2>
-      <p data-i18n="pinPrompt">4 ہندسوں کا PIN درج کریں</p>
-      <label for="pin-input" class="sr-only">PIN</label>
+      <div class="brand-mark lg">GW</div>
+      <h2>ایپ لاک</h2>
+      <p>4 ہندسوں کا PIN درج کریں</p>
       <input type="password" id="pin-input" maxlength="4" inputmode="numeric" placeholder="••••">
-      <button type="button" class="btn primary full" onclick="unlockApp()" data-i18n="unlock">کھولیں</button>
+      <button type="button" class="btn primary full" onclick="unlockApp()">کھولیں</button>
       <p id="pin-error" class="error-text" role="alert"></p>
     </div>
   </div>
 
-  <!-- Top Header -->
+  <!-- Personalized Header -->
   <header class="app-header">
     <div class="brand-wrap">
-      <div class="brand-mark" aria-hidden="true">GW</div>
+      <div class="profile-avatar" id="header-avatar">AK</div>
       <div>
-        <h1 id="header-title">GridWallet PKR</h1>
-        <small id="header-welcome" data-i18n="welcomeSub">خوش آمدید • ذاتی بچت</small>
+        <small id="header-greeting">السلام علیکم • Good Evening</small>
+        <h1 id="header-user">ایاز خالد</h1>
+        <small id="header-date" class="muted-date"></small>
       </div>
     </div>
     <div class="header-actions">
-      <button type="button" class="icon-btn" onclick="toggleLanguage()" id="lang-btn" aria-label="Switch Language">EN</button>
-      <button type="button" class="icon-btn" onclick="toggleTheme()" id="theme-btn" aria-label="Switch Theme">
+      <button type="button" class="icon-btn" onclick="toggleLanguage()" id="lang-btn">EN</button>
+      <button type="button" class="icon-btn" onclick="toggleTheme()" id="theme-btn" aria-label="Theme">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
       </button>
-      <button type="button" class="icon-btn" onclick="switchTab('settings')" id="settings-nav-btn" aria-label="Settings">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <button type="button" class="icon-btn" onclick="switchTab('settings')" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
     </div>
   </header>
@@ -55,28 +55,28 @@
     <section id="tab-home" class="tab-view active">
       <div class="hero-card">
         <div class="hero-top">
-          <span data-i18n="totalSavingsAll">مجموعی چارٹ بچت</span>
+          <span>مجموعی بچت (Total Savings)</span>
           <span id="home-percent-badge" class="badge">0%</span>
         </div>
         <div class="hero-amount" id="home-total-saved">Rs. 0</div>
         <div class="hero-sub">
-          <span><strong data-i18n="targetLbl">ہدف:</strong> <span id="home-total-target">Rs. 0</span></span>
-          <span><strong data-i18n="remLbl">باقی:</strong> <span id="home-total-rem">Rs. 0</span></span>
+          <span>ہدف: <strong id="home-total-target">Rs. 0</strong></span>
+          <span>باقی: <strong id="home-total-rem">Rs. 0</strong></span>
         </div>
         <div class="progress-bar"><div id="home-progress-fill" class="progress-fill" style="width:0%"></div></div>
       </div>
 
       <div class="triple-stats">
-        <div class="mini-stat"><small data-i18n="activeChartLbl">فعال چارٹ</small><strong id="home-active-saved">Rs. 0</strong></div>
-        <div class="mini-stat"><small data-i18n="walletBalance">والٹ بیلنس</small><strong id="home-wallet-bal">Rs. 0</strong></div>
-        <div class="mini-stat"><small data-i18n="todaySaved">آج کی بچت</small><strong id="home-today-saved">Rs. 0</strong></div>
+        <div class="mini-stat"><span class="stat-ico ok">◈</span><small>فعال چارٹ</small><strong id="home-active-saved">Rs. 0</strong></div>
+        <div class="mini-stat"><span class="stat-ico gold">◫</span><small>والٹ بیلنس</small><strong id="home-wallet-bal">Rs. 0</strong></div>
+        <div class="mini-stat"><span class="stat-ico mint">◔</span><small>آج کی بچت</small><strong id="home-today-saved">Rs. 0</strong></div>
       </div>
 
       <div class="quick-actions">
-        <button type="button" class="btn secondary" onclick="switchTab('create')" data-i18n="newChart">نیا چارٹ</button>
-        <button type="button" class="btn secondary" onclick="openRandomChallenge()" data-i18n="randomPick">رینڈم</button>
-        <button type="button" class="btn secondary" onclick="openModal('wallet-modal')" data-i18n="wallet">والٹ</button>
-        <button type="button" class="btn secondary" onclick="undoLastAction()" data-i18n="undo">ان ڈو</button>
+        <button type="button" class="btn secondary" onclick="switchTab('create')">+ نیا چارٹ</button>
+        <button type="button" class="btn secondary" onclick="openRandomChallenge()">🎲 رینڈم</button>
+        <button type="button" class="btn secondary" onclick="openModal('wallet-modal')">💳 والٹ</button>
+        <button type="button" class="btn secondary" onclick="undoLastAction()">↩ ان ڈو</button>
       </div>
 
       <div class="card">
@@ -86,36 +86,36 @@
             <small id="active-chart-meta">0 / 30</small>
           </div>
           <div class="row-gap">
-            <button type="button" class="btn small outline" onclick="openEditActiveChart()" data-i18n="edit">ایڈٹ</button>
-            <button type="button" class="btn small outline" onclick="switchTab('charts')" data-i18n="changeChart">بدلیں</button>
+            <button type="button" class="btn small outline" onclick="openEditActiveChart()">ایڈٹ</button>
+            <button type="button" class="btn small outline" onclick="switchTab('charts')">بدلیں</button>
           </div>
         </div>
         <div class="progress-bar thin"><div id="active-chart-progress" class="progress-fill" style="width:0%"></div></div>
         <p id="smart-suggestion-box" class="suggestion-bar"></p>
         <div id="active-chart-grid" class="savings-grid" role="grid"></div>
-        <p class="hint-text" data-i18n="gridHint">ٹیپ: ٹک/ان مارک | لمبا دبانے پر جزوی رقم و نوٹ</p>
+        <p class="hint-text">ٹیپ: ٹک/کراس/خالی | لمبا دبانے پر جزوی رقم و نوٹ</p>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <h3 data-i18n="goals">اہداف</h3>
-          <button type="button" class="btn small outline" onclick="openModal('goal-modal')">+ <span data-i18n="add">شامل</span></button>
+          <h3>اہداف (Goals)</h3>
+          <button type="button" class="btn small outline" onclick="openModal('goal-modal')">+ شامل</button>
         </div>
         <div id="home-goals-list" class="mini-list"></div>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <h3 data-i18n="envelopes">انویلپس</h3>
-          <button type="button" class="btn small outline" onclick="openModal('envelope-modal')">+ <span data-i18n="add">شامل</span></button>
+          <h3>انویلپس (Envelopes)</h3>
+          <button type="button" class="btn small outline" onclick="openModal('envelope-modal')">+ شامل</button>
         </div>
         <div id="home-envelopes-list" class="mini-list"></div>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <h3 data-i18n="recentTx">حالیہ ٹرانزیکشنز</h3>
-          <button type="button" class="btn small outline" onclick="switchTab('history')" data-i18n="viewAll">سب</button>
+          <h3>حالیہ سرگرمیاں</h3>
+          <button type="button" class="btn small outline" onclick="switchTab('history')">سب</button>
         </div>
         <div id="home-recent-tx" class="mini-list"></div>
       </div>
@@ -124,22 +124,21 @@
     <!-- 2. CHARTS -->
     <section id="tab-charts" class="tab-view">
       <div class="section-header">
-        <h2 data-i18n="myCharts">چارٹس</h2>
+        <h2>چارٹس</h2>
         <div class="row-gap">
           <button type="button" class="btn small outline" onclick="saveActiveAsTemplate()">Template</button>
-          <button type="button" class="btn small primary" onclick="switchTab('create')">+ <span data-i18n="create">بنائیں</span></button>
+          <button type="button" class="btn small primary" onclick="switchTab('create')">+ بنائیں</button>
         </div>
       </div>
       <div class="card form-card compact-pad">
-        <label for="charts-search" class="sr-only">Search charts</label>
         <input type="search" id="charts-search" placeholder="چارٹ تلاش کریں..." oninput="renderCharts()">
       </div>
       <div class="filter-pills">
-        <button type="button" class="pill active" onclick="filterCharts('all', this)" data-i18n="all">سب</button>
-        <button type="button" class="pill" onclick="filterCharts('preset', this)" data-i18n="preset">پری سیٹ</button>
-        <button type="button" class="pill" onclick="filterCharts('custom', this)" data-i18n="custom">کسٹم</button>
-        <button type="button" class="pill" onclick="filterCharts('completed', this)" data-i18n="completed">مکمل</button>
-        <button type="button" class="pill" onclick="filterCharts('archived', this)" data-i18n="archived">آرکائیو</button>
+        <button type="button" class="pill active" onclick="filterCharts('all', this)">سب</button>
+        <button type="button" class="pill" onclick="filterCharts('preset', this)">پری سیٹ</button>
+        <button type="button" class="pill" onclick="filterCharts('custom', this)">کسٹم</button>
+        <button type="button" class="pill" onclick="filterCharts('completed', this)">مکمل</button>
+        <button type="button" class="pill" onclick="filterCharts('archived', this)">آرکائیو</button>
       </div>
       <div id="charts-list"></div>
       <div class="card">
@@ -150,9 +149,9 @@
 
     <!-- 3. CREATE -->
     <section id="tab-create" class="tab-view">
-      <h2 data-i18n="createChartTitle" style="margin-bottom:10px;">نیا چارٹ بنائیں</h2>
+      <h2 style="margin-bottom:10px;">نیا چارٹ بنائیں</h2>
       <form id="custom-chart-form" class="card form-card" onsubmit="saveCustomChart(event)">
-        <label><span>نام</span><input type="text" id="cc-name" required placeholder="مثال: ایمرجنسی فنڈ"></label>
+        <label><span>نام</span><input type="text" id="cc-name" required placeholder="مثال: گولڈ بچت"></label>
         <div class="form-row">
           <label><span>کیٹیگری</span><select id="cc-category"></select></label>
           <label><span>رنگ</span><input type="color" id="cc-color" value="#14243A"></label>
@@ -160,13 +159,21 @@
         <div class="form-row">
           <label><span>باکسز (2–365)</span><input type="number" id="cc-boxes" min="2" max="365" value="20" oninput="toggleManualBuilder();updateCustomPreview()"></label>
           <label><span>تقسیم کا طریقہ</span>
-            <select id="cc-mode" onchange="toggleManualBuilder();updateCustomPreview()">
-              <option value="split">Equal Split / Fixed</option>
-              <option value="incremental">Incremental</option>
-              <option value="random">Random (Locked Preview)</option>
-              <option value="manual">Manual Entry</option>
+            <select id="cc-mode" onchange="selectModeCard(this.value)">
+              <option value="fixed">Fixed (یکساں رقم)</option>
+              <option value="split">Split (متوازن تقسیم)</option>
+              <option value="incremental">Incremental (بڑھتی رقم)</option>
+              <option value="random">Random (لاکڈ پری ویو)</option>
+              <option value="manual">Manual (ہر باکس الگ)</option>
             </select>
           </label>
+        </div>
+        <div class="mode-cards" id="mode-cards">
+          <button type="button" class="mode-card active" data-mode="fixed" onclick="selectModeCard('fixed')"><strong>Fixed</strong><small>مقررہ رقم فی باکس</small></button>
+          <button type="button" class="mode-card" data-mode="split" onclick="selectModeCard('split')"><strong>Split</strong><small>ہدف کی متوازن تقسیم</small></button>
+          <button type="button" class="mode-card" data-mode="incremental" onclick="selectModeCard('incremental')"><strong>Incremental</strong><small>1, 2, 3 ترتیب</small></button>
+          <button type="button" class="mode-card" data-mode="random" onclick="selectModeCard('random')"><strong>Random</strong><small>بے ترتیب لاکڈ</small></button>
+          <button type="button" class="mode-card" data-mode="manual" onclick="selectModeCard('manual')"><strong>Manual</strong><small>اپنی مرضی کی رقم</small></button>
         </div>
         <label id="cc-target-wrap"><span>کل ہدف (PKR)</span><input type="number" id="cc-amount" min="1" value="5000" oninput="updateCustomPreview()"></label>
         <div id="manual-boxes-builder" class="manual-builder hidden"></div>
@@ -174,14 +181,14 @@
           <div id="cc-preview" class="preview-box" style="flex:1;"></div>
           <button type="button" id="reroll-random-btn" class="btn small outline hidden" onclick="rerollRandomPreview()">↻</button>
         </div>
-        <button type="submit" class="btn primary full" data-i18n="saveChart">چارٹ محفوظ کریں</button>
+        <button type="submit" class="btn primary full">چارٹ محفوظ کریں</button>
       </form>
     </section>
 
     <!-- 4. HISTORY -->
     <section id="tab-history" class="tab-view">
       <div class="section-header">
-        <h2 data-i18n="history">ہسٹری و کیلنڈر</h2>
+        <h2>ہسٹری و کیلنڈر</h2>
         <button type="button" class="btn small outline" onclick="openModal('wallet-modal')">والٹ</button>
       </div>
       <div class="card">
@@ -202,7 +209,6 @@
             <option value="deposit">Deposit</option>
             <option value="partial_deposit">Partial Deposit</option>
             <option value="withdrawal">Withdrawal</option>
-            <option value="correction">Correction</option>
             <option value="undo">Undo</option>
             <option value="adjustment">Adjustment</option>
           </select>
@@ -214,7 +220,7 @@
 
     <!-- 5. INSIGHTS -->
     <section id="tab-stats" class="tab-view">
-      <h2 data-i18n="statistics" style="margin-bottom:10px;">انسائٹس و اہداف</h2>
+      <h2 style="margin-bottom:10px;">انسائٹس و اہداف</h2>
       <div class="stats-grid" id="stats-cards"></div>
       <div class="card">
         <div class="row-between" style="margin-bottom:8px;">
@@ -241,19 +247,21 @@
       </div>
     </section>
 
-    <!-- 6. SETTINGS (Opened from Header) -->
+    <!-- 6. SETTINGS -->
     <section id="tab-settings" class="tab-view">
       <div class="section-header">
-        <h2 data-i18n="settings">سیٹنگز</h2>
+        <h2>سیٹنگز</h2>
         <button type="button" class="btn small outline" onclick="switchTab('home')">← Home</button>
       </div>
       <div class="card settings-list">
+        <button type="button" class="setting-row" onclick="editUserName()"><span>Profile Name</span><strong id="settings-user-label">ایاز خالد</strong></button>
+        <button type="button" class="setting-row" onclick="toggleArchivedInTotal()"><span>Include Archived in Total</span><strong id="settings-arch-label">No</strong></button>
         <button type="button" class="setting-row" onclick="toggleLanguage()"><span>Language</span><strong id="settings-lang-label">اردو</strong></button>
         <button type="button" class="setting-row" onclick="toggleTheme()"><span>Theme</span><strong id="settings-theme-label">Light</strong></button>
         <button type="button" class="setting-row" onclick="setupPin()"><span>PIN Lock</span><strong id="settings-pin-label">Off</strong></button>
         <button type="button" class="setting-row" onclick="addCustomCategory()"><span>+ Custom Category</span><span>+</span></button>
         <button type="button" class="setting-row" onclick="exportJSON()"><span>Backup JSON</span><span>JSON</span></button>
-        <label class="setting-row"><span>Restore JSON (Preview)</span><input type="file" id="import-json" accept=".json" onchange="previewBackupImport(event)" hidden><span>Restore</span></label>
+        <label class="setting-row"><span>Restore JSON</span><input type="file" id="import-json" accept=".json" onchange="previewBackupImport(event)" hidden><span>Restore</span></label>
         <button type="button" class="setting-row" onclick="exportCSV()"><span>Export CSV</span><span>CSV</span></button>
         <button type="button" class="setting-row" onclick="window.print()"><span>Print / PDF</span><span>PDF</span></button>
         <button type="button" class="setting-row" onclick="exportChartImage()"><span>Export Chart PNG</span><span>PNG</span></button>
@@ -305,8 +313,8 @@
     <div class="modal-card">
       <h3>Wallet Ledger</h3>
       <div class="wallet-summary">
-        <div><small>Deposits</small><strong id="w-total-in">Rs. 0</strong></div>
-        <div><small>Withdrawals</small><strong id="w-total-out">Rs. 0</strong></div>
+        <div><small>Deposits</small><strong id="w-total-in" class="ok-txt">Rs. 0</strong></div>
+        <div><small>Withdrawals</small><strong id="w-total-out" class="bad-txt">Rs. 0</strong></div>
         <div><small>Balance</small><strong id="w-balance">Rs. 0</strong></div>
       </div>
       <form onsubmit="addWalletEntry(event)" class="form-card">
@@ -356,27 +364,27 @@
 
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <!-- 5-Button Bottom Navigation (Create elevated in center) -->
+  <!-- 5-Button Navigation -->
   <nav class="bottom-nav" aria-label="Primary Navigation">
     <button type="button" class="nav-btn active" data-tab="home" onclick="switchTab('home')">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>
-      <small data-i18n="navHome">ہوم</small>
+      <small>ہوم</small>
     </button>
     <button type="button" class="nav-btn" data-tab="charts" onclick="switchTab('charts')">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="12" height="4" rx="1"/></svg>
-      <small data-i18n="navCharts">چارٹس</small>
+      <small>چارٹس</small>
     </button>
-    <button type="button" class="nav-btn nav-create" data-tab="create" onclick="switchTab('create')" aria-label="Create Chart">
+    <button type="button" class="nav-btn nav-create" data-tab="create" onclick="switchTab('create')">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      <small data-i18n="navCreate">کریئیٹ</small>
+      <small>کریئیٹ</small>
     </button>
     <button type="button" class="nav-btn" data-tab="history" onclick="switchTab('history')">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
-      <small data-i18n="navHistory">ہسٹری</small>
+      <small>ہسٹری</small>
     </button>
     <button type="button" class="nav-btn" data-tab="stats" onclick="switchTab('stats')">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="20" x2="6" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="14"/></svg>
-      <small data-i18n="navInsights">انسائٹس</small>
+      <small>انسائٹس</small>
     </button>
   </nav>
 
