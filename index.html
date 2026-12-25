@@ -124,12 +124,13 @@
         <div class="form-row">
           <label>
             <span data-i18n="boxCount">باکسز کی تعداد</span>
-            <input type="number" id="cc-boxes" min="5" max="365" value="30" required>
+            <input type="number" id="cc-boxes" min="5" max="365" value="30" required oninput="updateCustomPreview()">
           </label>
           <label>
             <span data-i18n="distributionMode">رقم کی ترتیب</span>
-            <select id="cc-mode">
-              <option value="fixed" data-i18n="modeFixed">فکسڈ (Fixed)</option>
+            <select id="cc-mode" onchange="updateCustomPreview()">
+              <option value="split" data-i18n="modeSplit">کل رقم تقسیم کریں (Split Target)</option>
+              <option value="fixed" data-i18n="modeFixed">فکسڈ فی باکس (Fixed)</option>
               <option value="incremental" data-i18n="modeInc">بڑھتی ہوئی (Incremental)</option>
               <option value="random" data-i18n="modeRand">رینڈم (Random)</option>
             </select>
@@ -137,14 +138,15 @@
         </div>
         <div class="form-row">
           <label>
-            <span data-i18n="baseAmount">بنیادی رقم</span>
-            <input type="number" id="cc-amount" min="10" value="500" required>
+            <span id="cc-amount-label" data-i18n="targetAmount">کل ٹارگٹ رقم (روپے)</span>
+            <input type="number" id="cc-amount" min="10" value="5000" required oninput="updateCustomPreview()">
           </label>
           <label>
             <span data-i18n="chartColor">رنگ</span>
             <input type="color" id="cc-color" value="#0f2744">
           </label>
         </div>
+        <div id="cc-preview" class="preview-box">30 خانے × ~167 = Rs. 5,000</div>
         <button type="submit" class="btn primary full" data-i18n="saveChart">چارٹ محفوظ کریں</button>
       </form>
     </section>
