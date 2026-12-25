@@ -1,4 +1,4 @@
-const CACHE_NAME = "gridwallet-cache-v7";
+const CACHE_NAME = "gridwallet-cache-v8";
 const ASSETS = ["./", "./index.html", "./styles.css", "./storage.js", "./engine.js", "./app.js", "./manifest.json"];
 
 self.addEventListener("install", e => {
