@@ -1,5 +1,13 @@
-const CACHE_NAME = "gridwallet-cache-v8";
-const ASSETS = ["./", "./index.html", "./styles.css", "./storage.js", "./engine.js", "./app.js", "./manifest.json"];
+const CACHE_NAME = "gridwallet-cache-v9";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./storage.js",
+  "./engine.js",
+  "./app.js",
+  "./manifest.json"
+];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)));
@@ -7,10 +15,17 @@ self.addEventListener("install", e => {
 });
 
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))));
+  e.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+    )
+  );
   self.clients.claim();
 });
 
 self.addEventListener("fetch", e => {
-  e.respondWith(caches.match(e.request).then(res => res || fetch(e.request)));
+  if (e.request.method !== "GET") return;
+  e.respondWith(
+    caches.match(e.request).then(res => res || fetch(e.request).catch(() => caches.match("./index.html")))
+  );
 });
