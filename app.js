@@ -9,28 +9,106 @@ let lockedRandomKey = "";
 let pressTimer = null;
 let triggeredLong = false;
 
+const I18N = {
+  ur: {
+    welcomeSub: "خوش آمدید • ذاتی بچت",
+    totalSavingsAll: "مجموعی چارٹ بچت",
+    targetLbl: "ہدف:",
+    remLbl: "باقی:",
+    activeChartLbl: "فعال چارٹ",
+    walletBalance: "والٹ بیلنس",
+    todaySaved: "آج کی بچت",
+    newChart: "نیا چارٹ",
+    randomPick: "رینڈم",
+    wallet: "والٹ",
+    undo: "ان ڈو",
+    edit: "ایڈٹ",
+    changeChart: "بدلیں",
+    gridHint: "ٹیپ: ٹک/ان مارک | لمبا دبانے پر جزوی رقم و نوٹ",
+    goals: "اہداف",
+    envelopes: "انویلپس",
+    add: "شامل",
+    recentTx: "حالیہ ٹرانزیکشنز",
+    viewAll: "سب",
+    myCharts: "چارٹس",
+    create: "بنائیں",
+    all: "سب",
+    preset: "پری سیٹ",
+    custom: "کسٹم",
+    completed: "مکمل",
+    archived: "آرکائیو",
+    createChartTitle: "نیا چارٹ بنائیں",
+    saveChart: "چارٹ محفوظ کریں",
+    history: "ہسٹری و کیلنڈر",
+    statistics: "انسائٹس و اہداف",
+    settings: "سیٹنگز",
+    pinTitle: "ایپ لاک",
+    pinPrompt: "4 ہندسوں کا PIN درج کریں",
+    unlock: "کھولیں",
+    navHome: "ہوم",
+    navCharts: "چارٹس",
+    navCreate: "کریئیٹ",
+    navHistory: "ہسٹری",
+    navInsights: "انسائٹس",
+    updateAvailable: "نیا ورژن دستیاب ہے",
+    updateNow: "اپ ڈیٹ"
+  },
+  en: {
+    welcomeSub: "Welcome • Personal Savings",
+    totalSavingsAll: "Total Chart Savings",
+    targetLbl: "Target:",
+    remLbl: "Left:",
+    activeChartLbl: "Active Chart",
+    walletBalance: "Wallet Balance",
+    todaySaved: "Today Saved",
+    newChart: "New Chart",
+    randomPick: "Random",
+    wallet: "Wallet",
+    undo: "Undo",
+    edit: "Edit",
+    changeChart: "Switch",
+    gridHint: "Tap: Tick/Clear | Long press: Partial & Note",
+    goals: "Goals",
+    envelopes: "Envelopes",
+    add: "Add",
+    recentTx: "Recent Transactions",
+    viewAll: "All",
+    myCharts: "Charts",
+    create: "Create",
+    all: "All",
+    preset: "Preset",
+    custom: "Custom",
+    completed: "Completed",
+    archived: "Archived",
+    createChartTitle: "Create Savings Chart",
+    saveChart: "Save Chart",
+    history: "History & Calendar",
+    statistics: "Insights & Goals",
+    settings: "Settings",
+    pinTitle: "App Lock",
+    pinPrompt: "Enter 4-digit PIN",
+    unlock: "Unlock",
+    navHome: "Home",
+    navCharts: "Charts",
+    navCreate: "Create",
+    navHistory: "History",
+    navInsights: "Insights",
+    updateAvailable: "Update available",
+    updateNow: "Update"
+  }
+};
+
 function fmt(n) { return "Rs. " + Math.round(Number(n) || 0).toLocaleString("en-PK"); }
+function t(k) { return (I18N[state.settings.lang] || I18N.ur)[k] || k; }
 function showToast(msg) {
   const el = document.getElementById("toast");
-  el.textContent = msg; el.classList.remove("hidden");
-  clearTimeout(window._t); window._t = setTimeout(() => el.classList.add("hidden"), 2300);
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(window._t);
+  window._t = setTimeout(() => el.classList.add("hidden"), 2300);
 }
 
-function updateHeaderMeta() {
-  const name = safeText(state.settings.userName || "ایاز خالد");
-  const hr = new Date().getHours();
-  const period = hr < 12 ? "Good Morning" : hr < 17 ? "Good Afternoon" : "Good Evening";
-  const salaam = state.settings.lang === "en" ? "Assalam o Alaikum" : "السلام علیکم";
-  document.getElementById("header-greeting").textContent = `${salaam} • ${period}`;
-  document.getElementById("header-user").textContent = name;
-  document.getElementById("header-date").textContent = new Date().toLocaleDateString(state.settings.lang === "en" ? "en-PK" : "ur-PK", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-  const parts = name.split(/\s+/).filter(Boolean);
-  document.getElementById("header-avatar").textContent = (parts[0]?.[0] || "G") + (parts[1]?.[0] || "W");
-  document.getElementById("settings-user-label").textContent = name;
-  document.getElementById("settings-arch-label").textContent = state.settings.includeArchivedInTotal ? "Yes" : "No";
-}
-
-function recordTx(type, chart, tile, amount, prevAmount, newAmount, note = "", walletRefId = "") {
+function recordTx(type, chart, tile, amount, prevAmount, newAmount, note = "") {
   state.transactions.unshift({
     id: "tx_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
     date: localDateISO(),
@@ -38,7 +116,6 @@ function recordTx(type, chart, tile, amount, prevAmount, newAmount, note = "", w
     chartId: chart ? chart.id : "",
     chartTitle: chart ? chart.title : "Wallet",
     boxId: tile ? tile.index : null,
-    walletRefId,
     type,
     amount: Math.max(0, Math.round(amount)),
     prevAmount: Math.max(0, Math.round(prevAmount)),
@@ -50,17 +127,31 @@ function recordTx(type, chart, tile, amount, prevAmount, newAmount, note = "", w
 function switchTab(tab) {
   document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
   document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
-  document.getElementById("tab-" + tab)?.classList.add("active");
-  document.querySelector(`.nav-btn[data-tab="${tab}"]`)?.classList.add("active");
+  const targetView = document.getElementById("tab-" + tab);
+  if (targetView) targetView.classList.add("active");
+  const navBtn = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
+  if (navBtn) navBtn.classList.add("active");
   if (tab === "home") renderHome();
   if (tab === "charts") renderCharts();
-  if (tab === "create") { populateCategorySelects(); selectModeCard(document.getElementById("cc-mode").value); }
+  if (tab === "create") { populateCategorySelects(); toggleManualBuilder(); updateCustomPreview(); }
   if (tab === "history") { renderCalendar(); renderHistory(); }
   if (tab === "stats") renderStats();
 }
 
 function renderHome() {
-  updateHeaderMeta();
+  const profileName = safeText(state.settings.profileName || "دوست").slice(0, 32) || "دوست";
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "صبح بخیر" : hour < 17 ? "دوپہر بخیر" : "شام بخیر";
+  const greetEl = document.getElementById("home-greeting");
+  const nameEl = document.getElementById("home-profile-name");
+  const avatarEl = document.getElementById("profile-avatar");
+  const dateEl = document.getElementById("home-date");
+  if (greetEl) greetEl.textContent = state.settings.lang === "ur" ? `السلام علیکم • ${greeting}` : (hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
+  if (nameEl) nameEl.textContent = profileName;
+  if (avatarEl) avatarEl.textContent = profileName.slice(0, 1).toUpperCase();
+  if (dateEl) dateEl.textContent = new Intl.DateTimeFormat(state.settings.lang === "ur" ? "ur-PK" : "en-PK", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
+  const profileLabel = document.getElementById("settings-profile-label");
+  if (profileLabel) profileLabel.textContent = profileName;
   const sum = Engine.computeSummary(state);
   const pct = sum.totalPlannedTarget ? Math.min(100, Math.round((sum.totalChartSavings / sum.totalPlannedTarget) * 100)) : 0;
 
@@ -69,20 +160,22 @@ function renderHome() {
   document.getElementById("home-total-rem").textContent = fmt(sum.totalRemaining);
   document.getElementById("home-percent-badge").textContent = pct + "%";
   document.getElementById("home-progress-fill").style.width = pct + "%";
+
   document.getElementById("home-active-saved").textContent = fmt(sum.activeChartSaved);
   document.getElementById("home-wallet-bal").textContent = fmt(sum.walletBalance);
   document.getElementById("home-today-saved").textContent = fmt(sum.todaySaved);
 
   const ch = sum.activeChart;
   if (!ch) return;
-  const chSaved = Engine.chartSaved(ch), chTarget = Engine.chartTarget(ch);
+  const chSaved = Engine.chartSaved(ch);
+  const chTarget = Engine.chartTarget(ch);
   const chPct = chTarget ? Math.min(100, Math.round((chSaved / chTarget) * 100)) : 0;
   const doneCount = ch.tiles.filter(x => x.status === "tick").length;
 
   document.getElementById("active-chart-title").textContent = ch.title;
   document.getElementById("active-chart-meta").textContent = `${doneCount}/${ch.tiles.length} • ${fmt(chSaved)} / ${fmt(chTarget)} (${fmt(Math.max(0, chTarget - chSaved))} left)`;
   document.getElementById("active-chart-progress").style.width = chPct + "%";
-  document.getElementById("smart-suggestion-box").textContent = Engine.smartSuggestion(ch);
+  document.getElementById("smart-suggestion-box").textContent = Engine.smartSuggestion(ch, sum);
 
   const grid = document.getElementById("active-chart-grid");
   grid.classList.toggle("compact", ch.tiles.length >= 50);
@@ -126,7 +219,9 @@ function bindGridEvents() {
     const idx = parseInt(el.dataset.index, 10);
     pressTimer = setTimeout(() => { triggeredLong = true; openTileModal(idx); }, 450);
   });
-  g.addEventListener("pointerup", clear); g.addEventListener("pointercancel", clear); g.addEventListener("pointerleave", clear);
+  g.addEventListener("pointerup", clear);
+  g.addEventListener("pointercancel", clear);
+  g.addEventListener("pointerleave", clear);
   g.addEventListener("click", e => {
     const el = e.target.closest(".tile"); if (!el || triggeredLong) return;
     const idx = parseInt(el.dataset.index, 10);
@@ -137,13 +232,16 @@ function bindGridEvents() {
     tile.status = nextStatus;
     tile.savedAmount = nextStatus === "tick" ? tile.amount : 0;
     tile.markedAt = nextStatus === "none" ? null : new Date().toISOString();
-    recordTx(nextStatus === "tick" ? "deposit" : "undo", ch, tile, Math.abs(Engine.tileSaved(tile) - prev), prev, Engine.tileSaved(tile), "Toggle");
+    recordTx(nextStatus === "tick" ? "deposit" : "correction", ch, tile, Math.abs(Engine.tileSaved(tile) - prev), prev, Engine.tileSaved(tile), "Toggle");
     saveState(state); renderHome();
-    document.querySelector(`.tile[data-index="${idx}"]`)?.classList.add("pop");
   });
 }
 
-function openEditActiveChart() { const ch = Engine.computeSummary(state).activeChart; if (ch) openEditChart(ch.id); }
+function openEditActiveChart() {
+  const ch = Engine.computeSummary(state).activeChart;
+  if (ch) openEditChart(ch.id);
+}
+
 function openRandomChallenge() {
   const ch = Engine.computeSummary(state).activeChart;
   const openTiles = ch.tiles.filter(t => t.status !== "tick");
@@ -170,7 +268,7 @@ function applyTileModal(status) {
   const note = document.getElementById("tile-note-input").value;
   tile.status = status; tile.note = safeText(note);
   tile.savedAmount = status === "tick" ? tile.amount : 0;
-  recordTx(status === "tick" ? "deposit" : "adjustment", ch, tile, Math.abs(Engine.tileSaved(tile) - prev), prev, Engine.tileSaved(tile), note);
+  recordTx(status === "tick" ? "deposit" : "correction", ch, tile, Math.abs(Engine.tileSaved(tile) - prev), prev, Engine.tileSaved(tile), note);
   saveState(state); closeModal("tile-modal"); renderHome();
 }
 
@@ -181,37 +279,47 @@ function applyPartialDeposit() {
   const tile = ch.tiles.find(x => x.index === modalTileIndex);
   const prev = Engine.tileSaved(tile);
   const next = Math.min(tile.amount, prev + add);
-  tile.savedAmount = next; tile.status = next >= tile.amount ? "tick" : "none";
+  tile.savedAmount = next;
+  tile.status = next >= tile.amount ? "tick" : "none";
   tile.note = safeText(document.getElementById("tile-note-input").value);
   recordTx(next >= tile.amount ? "deposit" : "partial_deposit", ch, tile, next - prev, prev, next, tile.note);
   saveState(state); closeModal("tile-modal"); renderHome();
 }
 
 function undoLastAction() {
-  const idx = state.transactions.findIndex(tx => tx.type !== "undo");
-  if (idx < 0) return showToast("Nothing to undo");
-  const last = state.transactions[idx];
-
-  if (last.walletRefId) {
-    state.walletLedger = state.walletLedger.filter(w => w.id !== last.walletRefId);
-    recordTx("undo", null, null, last.amount, last.newAmount, last.prevAmount, "Undo wallet entry");
-  } else if (last.chartId && last.boxId) {
+  const undone = new Set(state.transactions.filter(x => x.type === "undo" && x.undoOf).map(x => x.undoOf));
+  const last = state.transactions.find(x => !["undo", "adjustment"].includes(x.type) && !undone.has(x.id));
+  if (!last) return showToast("Nothing to undo");
+  if (last.walletId) {
+    state.walletLedger = state.walletLedger.filter(w => w.id !== last.walletId);
+  } else {
     const ch = state.charts.find(c => c.id === last.chartId);
     const tile = ch && ch.tiles.find(t => t.index === last.boxId);
     if (tile) {
-      tile.savedAmount = last.prevAmount;
-      tile.status = last.prevAmount >= tile.amount ? "tick" : "none";
+      tile.savedAmount = Math.max(0, Math.min(tile.amount, Number(last.prevAmount) || 0));
+      tile.status = tile.savedAmount >= tile.amount ? "tick" : "none";
+      tile.markedAt = null;
     }
-    recordTx("undo", ch, tile, last.amount, last.newAmount, last.prevAmount, "Undo chart box");
-  } else {
-    return showToast("Cannot undo");
   }
-  state.transactions.splice(idx, 1);
-  saveState(state); renderHome(); showToast("↩ Undone");
+  state.transactions.unshift({
+    id: "tx_" + Date.now() + "_undo", date: localDateISO(),
+    time: new Date().toTimeString().slice(0, 5), chartId: last.chartId || "",
+    chartTitle: last.chartTitle || "Wallet", boxId: last.boxId ?? null,
+    type: "undo", amount: Math.max(0, Number(last.amount) || 0),
+    prevAmount: last.newAmount || 0, newAmount: last.prevAmount || 0,
+    note: "Undo", undoOf: last.id
+  });
+  saveState(state); renderHome(); renderWallet(); renderHistory(); showToast("↩");
 }
 
-/* Charts & Builder */
-function filterCharts(f, btn) { currentFilter = f; document.querySelectorAll(".pill").forEach(p => p.classList.remove("active")); btn.classList.add("active"); renderCharts(); }
+/* Charts */
+function filterCharts(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active");
+  renderCharts();
+}
+
 function renderCharts() {
   const q = (document.getElementById("charts-search")?.value || "").toLowerCase();
   const rows = state.charts.filter(c => {
@@ -231,7 +339,7 @@ function renderCharts() {
     const pct = target ? Math.round((saved / target) * 100) : 0;
     return `<div class="chart-item ${c.id === state.activeChartId ? "active-border" : ""}">
       <div class="row-between"><strong style="color:${c.color}">${c.title}</strong><span class="badge">${pct}%</span></div>
-      <small>${c.type} • ${c.category} • ${fmt(saved)} / ${fmt(target)} • Left: ${fmt(Math.max(0, target - saved))}</small>
+      <small>${c.category} • ${fmt(saved)} / ${fmt(target)} • Rem: ${fmt(Math.max(0, target - saved))}</small>
       <div class="progress-bar thin" style="margin-top:6px;"><div class="progress-fill" style="width:${pct}%"></div></div>
       <div class="item-actions">
         <button type="button" class="btn small primary" onclick="activateChart('${c.id}')">Open</button>
@@ -291,12 +399,7 @@ function saveChartEdit() {
   saveState(state); closeModal("edit-chart-modal"); renderHome(); renderCharts();
 }
 
-function selectModeCard(mode) {
-  document.getElementById("cc-mode").value = mode;
-  document.querySelectorAll(".mode-card").forEach(el => el.classList.toggle("active", el.dataset.mode === mode));
-  toggleManualBuilder();
-  updateCustomPreview();
-}
+/* Custom Builder with Locked Random Preview */
 function populateCategorySelects() {
   const opts = state.categories.map(c => `<option value="${c}">${c}</option>`).join("");
   document.getElementById("cc-category").innerHTML = opts;
@@ -314,15 +417,32 @@ function toggleManualBuilder() {
   const n = Math.min(365, Math.max(2, parseInt(document.getElementById("cc-boxes").value, 10) || 5));
   wrap.innerHTML = Array.from({ length: n }, (_, i) => `<input type="number" class="manual-amt" min="1" value="${(i + 1) * 100}" placeholder="Box ${i + 1}" oninput="updateCustomPreview()">`).join("");
 }
-function ensureRandomWeights(n, target) {
+function ensureLockedRandomWeights(n, target) {
   const key = `${n}:${target}`;
   if (lockedRandomKey !== key || !lockedRandomWeights || lockedRandomWeights.length !== n) {
     lockedRandomWeights = Array.from({ length: n }, () => Math.floor(Math.random() * 5) + 1);
     lockedRandomKey = key;
   }
-  return lockedRandomWeights;
+  return buildTiles(n, "split", target).map((t, i) => ({ ...t, _w: lockedRandomWeights[i] }));
 }
 function rerollRandomPreview() { lockedRandomKey = ""; updateCustomPreview(); }
+function buildLockedTiles(n, mode, target) {
+  if (mode !== "random") return buildTiles(n, mode, target);
+  const w = ensureLockedRandomWeights(n, target).map(x => x._w);
+  const sumW = w.reduce((a, b) => a + b, 0) || 1;
+  const raw = w.map(x => (x / sumW) * target);
+  const floors = raw.map(v => Math.max(1, Math.floor(v)));
+  let diff = target - floors.reduce((a, b) => a + b, 0);
+  const order = raw.map((v, idx) => ({ idx, frac: v - Math.floor(v) })).sort((a, b) => (diff >= 0 ? b.frac - a.frac : a.frac - b.frac));
+  let guard = 0;
+  while (diff !== 0 && order.length && guard++ < order.length * 8) {
+    const k = order[guard % order.length].idx;
+    if (diff > 0) { floors[k] += 1; diff--; } else if (floors[k] > 1) { floors[k] -= 1; diff++; }
+  }
+  const cur = floors.reduce((a, b) => a + b, 0);
+  if (cur !== target && floors.length) floors[floors.length - 1] = Math.max(0, floors[floors.length - 1] + (target - cur));
+  return floors.map((amount, i) => ({ index: i + 1, label: `#${i + 1}`, amount, savedAmount: 0, status: "none", markedAt: null, note: "" }));
+}
 function updateCustomPreview() {
   const mode = document.getElementById("cc-mode").value;
   const n = Math.min(365, Math.max(2, parseInt(document.getElementById("cc-boxes").value, 10) || 20));
@@ -332,8 +452,7 @@ function updateCustomPreview() {
     return;
   }
   const target = Math.max(1, parseInt(document.getElementById("cc-amount").value, 10) || 5000);
-  const weights = mode === "random" ? ensureRandomWeights(n, target) : null;
-  const tiles = buildTiles(n, mode, target, null, weights);
+  const tiles = buildLockedTiles(n, mode, target);
   document.getElementById("cc-preview").textContent = `${n} boxes (${mode}) = ${fmt(tiles.reduce((s, x) => s + x.amount, 0))}`;
 }
 function saveCustomChart(e) {
@@ -346,8 +465,7 @@ function saveCustomChart(e) {
   const n = Math.min(365, Math.max(2, parseInt(document.getElementById("cc-boxes").value, 10) || 20));
   const manual = mode === "manual" ? Array.from(document.querySelectorAll(".manual-amt")).map(i => Math.max(1, Number(i.value) || 100)) : null;
   const target = manual ? manual.reduce((a, b) => a + b, 0) : Math.max(1, parseInt(document.getElementById("cc-amount").value, 10) || 5000);
-  const weights = mode === "random" ? ensureRandomWeights(n, target) : null;
-  const tiles = buildTiles(n, mode, target, manual, weights);
+  const tiles = manual ? buildTiles(n, "manual", target, manual) : buildLockedTiles(n, mode, target);
   const ch = { id: "custom_" + Date.now(), title, type: "custom", category, mode, color, archived: false, tiles, targetTotal: Engine.chartTarget({ tiles }), createdAt: localDateISO() };
   state.charts.unshift(ch); state.activeChartId = ch.id; lockedRandomKey = "";
   saveState(state); e.target.reset(); switchTab("home"); showToast("Saved");
@@ -374,7 +492,7 @@ function renderCalendar() {
 }
 function showDayDetail(iso) {
   const dayTxs = state.transactions.filter(tx => tx.date === iso);
-  const tot = dayTxs.filter(tx => tx.chartId && (tx.type === "deposit" || tx.type === "partial_deposit")).reduce((s, x) => s + x.amount, 0);
+  const tot = dayTxs.filter(tx => tx.type === "deposit" || tx.type === "partial_deposit").reduce((s, x) => s + x.amount, 0);
   document.getElementById("cal-day-detail").textContent = `${iso}: ${fmt(tot)} (${dayTxs.length} entries)`;
 }
 function renderHistory() {
@@ -397,26 +515,14 @@ function saveTxEdit() {
   const tx = state.transactions.find(x => x.id === editingTxId); if (!tx) return;
   const newAmt = Math.max(1, Math.round(Number(document.getElementById("edit-tx-amount").value) || tx.amount));
   const note = safeText(document.getElementById("edit-tx-note").value);
-  if (tx.walletRefId) {
-    const w = state.walletLedger.find(item => item.id === tx.walletRefId);
-    if (w) w.amount = newAmt;
-  } else if (tx.chartId && tx.boxId) {
-    const ch = state.charts.find(c => c.id === tx.chartId);
-    const tile = ch && ch.tiles.find(t => t.index === tx.boxId);
-    if (tile && tx.type === "partial_deposit") {
-      tile.savedAmount = Math.min(tile.amount, newAmt);
-      tile.status = tile.savedAmount >= tile.amount ? "tick" : "none";
-    }
-  }
   recordTx("adjustment", null, null, Math.abs(newAmt - tx.amount), tx.amount, newAmt, note || "Edit");
   tx.amount = newAmt; tx.note = note;
   saveState(state); closeModal("edit-tx-modal"); renderHistory(); renderHome();
 }
 function deleteTxToTrash(id) {
-  if (!confirm("Delete transaction and sync ledger?")) return;
+  if (!confirm("Delete transaction? Chart target remains intact.")) return;
   const idx = state.transactions.findIndex(x => x.id === id); if (idx < 0) return;
   const [removed] = state.transactions.splice(idx, 1);
-  if (removed.walletRefId) state.walletLedger = state.walletLedger.filter(w => w.id !== removed.walletRefId);
   state.trash.records.unshift(removed);
   saveState(state); renderHistory(); renderHome();
 }
@@ -426,9 +532,9 @@ function renderStats() {
   const s = Engine.computeSummary(state);
   document.getElementById("stats-cards").innerHTML = `
     <div class="stat-box"><small>Total Savings</small><strong>${fmt(s.totalChartSavings)}</strong></div>
+    <div class="stat-box"><small>Wallet Balance</small><strong>${fmt(s.walletBalance)}</strong></div>
     <div class="stat-box"><small>Avg Daily / Monthly</small><strong>${fmt(s.avgDaily)} / ${fmt(s.avgMonthly)}</strong></div>
-    <div class="stat-box"><small>Streak (Cur / Best)</small><strong>${s.currentStreak}d / ${s.longestStreak}d</strong></div>
-    <div class="stat-box"><small>Charts (Active / Done)</small><strong>${s.activeChartsCount} / ${s.completedChartsCount}</strong></div>`;
+    <div class="stat-box"><small>Streak (Cur / Best)</small><strong>${s.currentStreak}d / ${s.longestStreak}d</strong></div>`;
 
   const period = document.getElementById("graph-period").value;
   const srcMap = period === "daily" ? s.byDate : period === "yearly" ? s.byYear : s.byMonth;
@@ -439,7 +545,7 @@ function renderStats() {
     return `<rect x="${i * 48 + 10}" y="${100 - h}" width="28" height="${h}" rx="4" fill="#D6B36A"/><text x="${i * 48 + 24}" y="114" font-size="8" text-anchor="middle" fill="currentColor">${k.slice(-5)}</text>`;
   }).join("");
   document.getElementById("monthly-chart-svg").innerHTML = `<svg viewBox="0 0 300 120" width="100%">${bars}</svg>`;
-  document.getElementById("insights-box").textContent = `Best Day: ${s.highestDay[0]} (${fmt(s.highestDay[1])}) • Best Month: ${s.highestMonth[0]} (${fmt(s.highestMonth[1])}) • Archived: ${fmt(s.archivedSavings)}`;
+  document.getElementById("insights-box").textContent = `Best Day: ${s.highestDay[0]} (${fmt(s.highestDay[1])}) • Best Month: ${s.highestMonth[0]} (${fmt(s.highestMonth[1])}) • Left: ${fmt(s.totalRemaining)}`;
 
   const now = new Date();
   document.getElementById("goals-list").innerHTML = state.goals.map(g => {
@@ -498,20 +604,25 @@ function addWalletEntry(e) {
   const amt = Math.round(Number(document.getElementById("w-amount").value) || 0);
   const note = safeText(document.getElementById("w-note").value);
   if (amt < 1) return;
-  const wId = "w_" + Date.now();
-  const prevBal = Engine.computeSummary(state).walletBalance;
-  state.walletLedger.unshift({ id: wId, type, amount: amt, note, date: localDateISO() });
-  const nextBal = Engine.computeSummary(state).walletBalance;
-  recordTx(type === "deposit" ? "deposit" : "withdrawal", null, null, amt, prevBal, nextBal, note || "Wallet", wId);
+  const walletId = "w_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+  state.walletLedger.unshift({ id: walletId, type, amount: amt, note, date: localDateISO() });
+  recordTx(type === "deposit" ? "deposit" : "withdrawal", null, null, amt, 0, amt, note || "Wallet");
+  state.transactions[0].walletId = walletId;
   saveState(state); e.target.reset(); renderWallet(); renderHome();
 }
 function deleteWallet(id) {
   if (!confirm("Delete wallet entry?")) return;
   state.walletLedger = state.walletLedger.filter(w => w.id !== id);
-  state.transactions = state.transactions.filter(tx => tx.walletRefId !== id);
-  saveState(state); renderWallet(); renderHome();
+  state.transactions = state.transactions.filter(tx => tx.walletId !== id);
+  saveState(state); renderWallet(); renderHistory(); renderHome();
 }
-function addGoal(e) { e.preventDefault(); state.goals.push({ id: "g_" + Date.now(), name: safeText(document.getElementById("g-name").value), target: Math.max(1, Number(document.getElementById("g-target").value) || 1000), allocatedAmount: 0, date: document.getElementById("g-date").value, chartId: document.getElementById("g-chart").value }); saveState(state); e.target.reset(); closeModal("goal-modal"); renderStats(); renderHome(); }
+function addGoal(e) {
+  e.preventDefault();
+  const chartId = document.getElementById("g-chart").value;
+  if (chartId && state.goals.some(g => g.chartId === chartId)) return showToast("This chart is already linked to a goal");
+  state.goals.push({ id: "g_" + Date.now(), name: safeText(document.getElementById("g-name").value), target: Math.max(1, Number(document.getElementById("g-target").value) || 1000), allocatedAmount: 0, date: document.getElementById("g-date").value, chartId });
+  saveState(state); e.target.reset(); closeModal("goal-modal"); renderStats(); renderHome();
+}
 
 function renderTrash() {
   const chHtml = state.trash.charts.map((c, i) => `<div class="mini-row"><span>Chart: ${c.title}</span><button type="button" class="btn small outline" onclick="restoreTrashChart(${i})">Restore</button></div>`).join("");
@@ -521,18 +632,28 @@ function renderTrash() {
 function restoreTrashChart(i) { const [c] = state.trash.charts.splice(i, 1); state.charts.unshift(c); saveState(state); renderTrash(); renderCharts(); renderHome(); }
 function restoreTrashTx(i) { const [r] = state.trash.records.splice(i, 1); state.transactions.unshift(r); saveState(state); renderTrash(); renderHistory(); renderHome(); }
 
-/* Theme, Lang, Profile, PIN, Backup */
-function editUserName() { const n = safeText(prompt("Name:", state.settings.userName || "")); if (!n) return; state.settings.userName = n; saveState(state); updateHeaderMeta(); }
-function toggleArchivedInTotal() { state.settings.includeArchivedInTotal = !state.settings.includeArchivedInTotal; saveState(state); updateHeaderMeta(); renderHome(); }
+/* Theme, Lang, PIN, Backup */
+function editProfileName() {
+  const current = safeText(state.settings.profileName || "");
+  const entered = prompt(state.settings.lang === "ur" ? "اپنا نام درج کریں:" : "Enter your name:", current);
+  if (entered === null) return;
+  const clean = safeText(entered).slice(0, 32);
+  if (!clean) return showToast(state.settings.lang === "ur" ? "نام خالی نہیں ہو سکتا" : "Name cannot be empty");
+  state.settings.profileName = clean;
+  saveState(state);
+  renderHome();
+  showToast(state.settings.lang === "ur" ? "پروفائل اپ ڈیٹ ہوگئی" : "Profile updated");
+}
+
 function toggleTheme() { state.settings.theme = state.settings.theme === "light" ? "dark" : "light"; document.body.className = state.settings.theme; saveState(state); applyLang(); }
 function toggleLanguage() { state.settings.lang = state.settings.lang === "ur" ? "en" : "ur"; saveState(state); applyLang(); renderHome(); }
 function applyLang() {
   document.documentElement.lang = state.settings.lang;
   document.documentElement.dir = state.settings.lang === "en" ? "ltr" : "rtl";
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
   document.getElementById("lang-btn").textContent = state.settings.lang === "ur" ? "EN" : "اردو";
   document.getElementById("settings-lang-label").textContent = state.settings.lang === "ur" ? "اردو" : "English";
   document.getElementById("settings-theme-label").textContent = state.settings.theme === "dark" ? "Dark" : "Light";
-  updateHeaderMeta();
 }
 async function setupPin() {
   if (state.settings.pinHash) { state.settings.pinHash = ""; state.settings.failedPins = 0; saveState(state); document.getElementById("settings-pin-label").textContent = "Off"; return showToast("PIN removed"); }
