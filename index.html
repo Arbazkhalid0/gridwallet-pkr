@@ -2,94 +2,112 @@
 <html lang="ur" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GridWallet PKR</title>
-  <link rel="manifest" href="manifest.json">
+  <link rel="manifest" href="./manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body class="light">
 
-  <div id="update-banner" class="update-banner hidden">
-    <span>نیا ورژن دستیاب ہے</span>
-    <button class="btn small primary" onclick="location.reload()">اپ ڈیٹ کریں</button>
+  <div id="update-banner" class="update-banner hidden" role="status">
+    <span data-i18n="updateAvailable">نیا ورژن دستیاب ہے</span>
+    <button type="button" class="btn small primary" onclick="location.reload()" data-i18n="updateNow">اپ ڈیٹ</button>
   </div>
 
   <!-- PIN Lock -->
-  <div id="pin-lock-screen" class="pin-overlay hidden">
+  <div id="pin-lock-screen" class="pin-overlay hidden" role="dialog" aria-modal="true">
     <div class="pin-box">
-      <div class="brand-mark lg">GW</div>
+      <div class="brand-mark lg" aria-hidden="true">GW</div>
       <h2 data-i18n="pinTitle">ایپ لاک</h2>
       <p data-i18n="pinPrompt">4 ہندسوں کا PIN درج کریں</p>
+      <label for="pin-input" class="sr-only">PIN</label>
       <input type="password" id="pin-input" maxlength="4" inputmode="numeric" placeholder="••••">
-      <button class="btn primary full" onclick="unlockApp()" data-i18n="unlock">کھولیں</button>
-      <p id="pin-error" class="error-text"></p>
+      <button type="button" class="btn primary full" onclick="unlockApp()" data-i18n="unlock">کھولیں</button>
+      <p id="pin-error" class="error-text" role="alert"></p>
     </div>
   </div>
 
-  <!-- Header -->
+  <!-- Top Header -->
   <header class="app-header">
     <div class="brand-wrap">
-      <div class="brand-mark">GW</div>
+      <div class="brand-mark" aria-hidden="true">GW</div>
       <div>
-        <h1>GridWallet</h1>
-        <small data-i18n="subtitle">PKR بچت و والٹ سسٹم</small>
+        <h1 id="header-title">GridWallet PKR</h1>
+        <small id="header-welcome" data-i18n="welcomeSub">خوش آمدید • ذاتی بچت</small>
       </div>
     </div>
     <div class="header-actions">
-      <button class="icon-btn" onclick="openWheelModal()" title="Lucky Wheel">🎡</button>
-      <button class="icon-btn" onclick="exportChartImage()" title="Export Image">🖼️</button>
-      <button class="icon-btn" onclick="toggleTheme()" title="Theme">🌙</button>
-      <button class="icon-btn" onclick="toggleLanguage()" id="lang-btn">EN</button>
+      <button type="button" class="icon-btn" onclick="toggleLanguage()" id="lang-btn" aria-label="Switch Language">EN</button>
+      <button type="button" class="icon-btn" onclick="toggleTheme()" id="theme-btn" aria-label="Switch Theme">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+      <button type="button" class="icon-btn" onclick="switchTab('settings')" id="settings-nav-btn" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
     </div>
   </header>
 
   <main id="app-main">
     <!-- 1. HOME -->
     <section id="tab-home" class="tab-view active">
-      <div class="summary-card navy-card">
-        <div class="summary-top">
-          <span data-i18n="totalSavingsAll">کل بچت (تمام چارٹس)</span>
+      <div class="hero-card">
+        <div class="hero-top">
+          <span data-i18n="totalSavingsAll">مجموعی چارٹ بچت</span>
           <span id="home-percent-badge" class="badge">0%</span>
         </div>
-        <div class="summary-amount" id="home-total-saved">Rs. 0</div>
-        <div class="progress-bar"><div id="home-progress-fill" class="progress-fill" style="width:0%"></div></div>
-        <div class="summary-grid">
-          <div><small data-i18n="activeChartLbl">فعال چارٹ</small><strong id="home-active-saved">Rs. 0</strong></div>
-          <div><small data-i18n="walletBalance">والٹ بیلنس</small><strong id="home-wallet-bal">Rs. 0</strong></div>
-          <div><small data-i18n="todaySaved">آج کی بچت</small><strong id="home-today-saved">Rs. 0</strong></div>
+        <div class="hero-amount" id="home-total-saved">Rs. 0</div>
+        <div class="hero-sub">
+          <span><strong data-i18n="targetLbl">ہدف:</strong> <span id="home-total-target">Rs. 0</span></span>
+          <span><strong data-i18n="remLbl">باقی:</strong> <span id="home-total-rem">Rs. 0</span></span>
         </div>
+        <div class="progress-bar"><div id="home-progress-fill" class="progress-fill" style="width:0%"></div></div>
+      </div>
+
+      <div class="triple-stats">
+        <div class="mini-stat"><small data-i18n="activeChartLbl">فعال چارٹ</small><strong id="home-active-saved">Rs. 0</strong></div>
+        <div class="mini-stat"><small data-i18n="walletBalance">والٹ بیلنس</small><strong id="home-wallet-bal">Rs. 0</strong></div>
+        <div class="mini-stat"><small data-i18n="todaySaved">آج کی بچت</small><strong id="home-today-saved">Rs. 0</strong></div>
       </div>
 
       <div class="quick-actions">
-        <button class="btn secondary" onclick="switchTab('create')">+ <span data-i18n="newChart">نیا</span></button>
-        <button class="btn secondary" onclick="openModal('wallet-modal')">💰 <span data-i18n="wallet">والٹ</span></button>
-        <button class="btn secondary" onclick="openWheelModal()">🎡 <span data-i18n="wheel">وہیل</span></button>
-        <button class="btn secondary" onclick="undoLastAction()">↩ <span data-i18n="undo">ان ڈو</span></button>
+        <button type="button" class="btn secondary" onclick="switchTab('create')" data-i18n="newChart">نیا چارٹ</button>
+        <button type="button" class="btn secondary" onclick="openRandomChallenge()" data-i18n="randomPick">رینڈم</button>
+        <button type="button" class="btn secondary" onclick="openModal('wallet-modal')" data-i18n="wallet">والٹ</button>
+        <button type="button" class="btn secondary" onclick="undoLastAction()" data-i18n="undo">ان ڈو</button>
       </div>
 
       <div class="card">
         <div class="card-header">
           <div>
-            <h3 id="active-chart-title">30 Days Savings Challenge</h3>
+            <h2 id="active-chart-title">30 Days Savings Challenge</h2>
             <small id="active-chart-meta">0 / 30</small>
           </div>
           <div class="row-gap">
-            <button class="btn small outline" onclick="openEditActiveChart()" data-i18n="edit">ایڈٹ</button>
-            <button class="btn small outline" onclick="switchTab('charts')" data-i18n="changeChart">بدلیں</button>
+            <button type="button" class="btn small outline" onclick="openEditActiveChart()" data-i18n="edit">ایڈٹ</button>
+            <button type="button" class="btn small outline" onclick="switchTab('charts')" data-i18n="changeChart">بدلیں</button>
           </div>
         </div>
+        <div class="progress-bar thin"><div id="active-chart-progress" class="progress-fill" style="width:0%"></div></div>
         <p id="smart-suggestion-box" class="suggestion-bar"></p>
-        <div id="active-chart-grid" class="savings-grid"></div>
-        <p class="hint-text" data-i18n="gridHint">ٹیپ: مکمل/اگلا | لانگ پریس: جزوی رقم (Partial) و نوٹ</p>
+        <div id="active-chart-grid" class="savings-grid" role="grid"></div>
+        <p class="hint-text" data-i18n="gridHint">ٹیپ: ٹک/ان مارک | لمبا دبانے پر جزوی رقم و نوٹ</p>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <h3 data-i18n="envelopes">منی انویلپس (Envelopes)</h3>
-          <button class="btn small primary" onclick="openModal('envelope-modal')">+ <span data-i18n="add">شامل</span></button>
+          <h3 data-i18n="goals">اہداف</h3>
+          <button type="button" class="btn small outline" onclick="openModal('goal-modal')">+ <span data-i18n="add">شامل</span></button>
+        </div>
+        <div id="home-goals-list" class="mini-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 data-i18n="envelopes">انویلپس</h3>
+          <button type="button" class="btn small outline" onclick="openModal('envelope-modal')">+ <span data-i18n="add">شامل</span></button>
         </div>
         <div id="home-envelopes-list" class="mini-list"></div>
       </div>
@@ -97,7 +115,7 @@
       <div class="card">
         <div class="card-header">
           <h3 data-i18n="recentTx">حالیہ ٹرانزیکشنز</h3>
-          <button class="btn small outline" onclick="switchTab('history')" data-i18n="viewAll">سب</button>
+          <button type="button" class="btn small outline" onclick="switchTab('history')" data-i18n="viewAll">سب</button>
         </div>
         <div id="home-recent-tx" class="mini-list"></div>
       </div>
@@ -108,16 +126,20 @@
       <div class="section-header">
         <h2 data-i18n="myCharts">چارٹس</h2>
         <div class="row-gap">
-          <button class="btn small outline" onclick="saveActiveAsTemplate()">📌 Template</button>
-          <button class="btn small primary" onclick="switchTab('create')">+ <span data-i18n="create">بنائیں</span></button>
+          <button type="button" class="btn small outline" onclick="saveActiveAsTemplate()">Template</button>
+          <button type="button" class="btn small primary" onclick="switchTab('create')">+ <span data-i18n="create">بنائیں</span></button>
         </div>
       </div>
+      <div class="card form-card compact-pad">
+        <label for="charts-search" class="sr-only">Search charts</label>
+        <input type="search" id="charts-search" placeholder="چارٹ تلاش کریں..." oninput="renderCharts()">
+      </div>
       <div class="filter-pills">
-        <button class="pill active" onclick="filterCharts('all', this)" data-i18n="all">سب</button>
-        <button class="pill" onclick="filterCharts('preset', this)" data-i18n="preset">پری میڈ</button>
-        <button class="pill" onclick="filterCharts('custom', this)" data-i18n="custom">کسٹم</button>
-        <button class="pill" onclick="filterCharts('completed', this)" data-i18n="completed">مکمل</button>
-        <button class="pill" onclick="filterCharts('archived', this)" data-i18n="archived">آرکائیو</button>
+        <button type="button" class="pill active" onclick="filterCharts('all', this)" data-i18n="all">سب</button>
+        <button type="button" class="pill" onclick="filterCharts('preset', this)" data-i18n="preset">پری سیٹ</button>
+        <button type="button" class="pill" onclick="filterCharts('custom', this)" data-i18n="custom">کسٹم</button>
+        <button type="button" class="pill" onclick="filterCharts('completed', this)" data-i18n="completed">مکمل</button>
+        <button type="button" class="pill" onclick="filterCharts('archived', this)" data-i18n="archived">آرکائیو</button>
       </div>
       <div id="charts-list"></div>
       <div class="card">
@@ -128,29 +150,31 @@
 
     <!-- 3. CREATE -->
     <section id="tab-create" class="tab-view">
-      <h2 data-i18n="createChartTitle" style="margin-bottom:10px;">کسٹم چارٹ میکر</h2>
+      <h2 data-i18n="createChartTitle" style="margin-bottom:10px;">نیا چارٹ بنائیں</h2>
       <form id="custom-chart-form" class="card form-card" onsubmit="saveCustomChart(event)">
-        <label><span data-i18n="chartName">نام</span><input type="text" id="cc-name" required placeholder="Bike Fund"></label>
+        <label><span>نام</span><input type="text" id="cc-name" required placeholder="مثال: ایمرجنسی فنڈ"></label>
         <div class="form-row">
-          <label><span data-i18n="category">کیٹیگری</span><select id="cc-category"></select></label>
-          <label><span data-i18n="chartColor">رنگ</span><input type="color" id="cc-color" value="#0f2744"></label>
+          <label><span>کیٹیگری</span><select id="cc-category"></select></label>
+          <label><span>رنگ</span><input type="color" id="cc-color" value="#14243A"></label>
         </div>
         <div class="form-row">
-          <label><span data-i18n="boxCount">باکسز</span><input type="number" id="cc-boxes" min="2" max="365" value="20" oninput="toggleManualBuilder();updateCustomPreview()"></label>
-          <label><span data-i18n="distributionMode">انداز</span>
+          <label><span>باکسز (2–365)</span><input type="number" id="cc-boxes" min="2" max="365" value="20" oninput="toggleManualBuilder();updateCustomPreview()"></label>
+          <label><span>تقسیم کا طریقہ</span>
             <select id="cc-mode" onchange="toggleManualBuilder();updateCustomPreview()">
-              <option value="split">Equal Split</option>
-              <option value="fixed">Uniform Grid</option>
+              <option value="split">Equal Split / Fixed</option>
               <option value="incremental">Incremental</option>
-              <option value="random">Random</option>
+              <option value="random">Random (Locked Preview)</option>
               <option value="manual">Manual Entry</option>
             </select>
           </label>
         </div>
-        <label id="cc-target-wrap"><span data-i18n="targetAmount">کل رقم (PKR)</span><input type="number" id="cc-amount" min="10" value="5000" oninput="updateCustomPreview()"></label>
+        <label id="cc-target-wrap"><span>کل ہدف (PKR)</span><input type="number" id="cc-amount" min="1" value="5000" oninput="updateCustomPreview()"></label>
         <div id="manual-boxes-builder" class="manual-builder hidden"></div>
-        <div id="cc-preview" class="preview-box"></div>
-        <button type="submit" class="btn primary full" data-i18n="saveChart">محفوظ کریں</button>
+        <div class="row-between">
+          <div id="cc-preview" class="preview-box" style="flex:1;"></div>
+          <button type="button" id="reroll-random-btn" class="btn small outline hidden" onclick="rerollRandomPreview()">↻</button>
+        </div>
+        <button type="submit" class="btn primary full" data-i18n="saveChart">چارٹ محفوظ کریں</button>
       </form>
     </section>
 
@@ -158,20 +182,20 @@
     <section id="tab-history" class="tab-view">
       <div class="section-header">
         <h2 data-i18n="history">ہسٹری و کیلنڈر</h2>
-        <button class="btn small outline" onclick="openModal('wallet-modal')">💰 <span data-i18n="wallet">والٹ</span></button>
+        <button type="button" class="btn small outline" onclick="openModal('wallet-modal')">والٹ</button>
       </div>
       <div class="card">
         <div class="row-between" style="margin-bottom:8px;">
-          <button class="btn small outline" onclick="shiftCalMonth(-1)">◀</button>
+          <button type="button" class="btn small outline" onclick="shiftCalMonth(-1)">◀</button>
           <strong id="cal-month-label"></strong>
-          <button class="btn small outline" onclick="shiftCalMonth(1)">▶</button>
+          <button type="button" class="btn small outline" onclick="shiftCalMonth(1)">▶</button>
         </div>
         <div class="cal-weekdays"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
         <div id="calendar-grid" class="calendar-grid"></div>
         <div id="cal-day-detail" class="hint-text"></div>
       </div>
       <div class="card form-card">
-        <input type="text" id="history-search" placeholder="Search note / chart..." oninput="renderHistory()">
+        <input type="search" id="history-search" placeholder="تلاش کریں..." oninput="renderHistory()">
         <div class="form-row">
           <select id="history-type-filter" onchange="renderHistory()">
             <option value="all">All Types</option>
@@ -182,20 +206,20 @@
             <option value="undo">Undo</option>
             <option value="adjustment">Adjustment</option>
           </select>
-          <button class="btn small outline" onclick="exportCSV()">Excel/CSV</button>
+          <button type="button" class="btn small outline" onclick="exportCSV()">CSV</button>
         </div>
       </div>
       <div id="history-list"></div>
     </section>
 
-    <!-- 5. STATS -->
+    <!-- 5. INSIGHTS -->
     <section id="tab-stats" class="tab-view">
-      <h2 data-i18n="statistics" style="margin-bottom:10px;">اینالیٹکس و گولز</h2>
+      <h2 data-i18n="statistics" style="margin-bottom:10px;">انسائٹس و اہداف</h2>
       <div class="stats-grid" id="stats-cards"></div>
       <div class="card">
         <div class="row-between" style="margin-bottom:8px;">
           <h3>Graphs & Reports</h3>
-          <select id="graph-period" onchange="renderStats()" style="width:auto;padding:4px 8px;">
+          <select id="graph-period" onchange="renderStats()" style="width:auto;padding:5px 10px;">
             <option value="monthly">Monthly</option>
             <option value="daily">Daily</option>
             <option value="yearly">Yearly</option>
@@ -207,7 +231,7 @@
       <div class="card">
         <div class="card-header">
           <h3>Goals</h3>
-          <button class="btn small primary" onclick="openModal('goal-modal')">+ Goal</button>
+          <button type="button" class="btn small primary" onclick="openModal('goal-modal')">+ Goal</button>
         </div>
         <div id="goals-list"></div>
       </div>
@@ -217,64 +241,67 @@
       </div>
     </section>
 
-    <!-- 6. SETTINGS -->
+    <!-- 6. SETTINGS (Opened from Header) -->
     <section id="tab-settings" class="tab-view">
-      <h2 data-i18n="settings" style="margin-bottom:10px;">سیٹنگز</h2>
-      <div class="card settings-list">
-        <button class="setting-row" onclick="toggleLanguage()"><span>Language</span><strong id="settings-lang-label">اردو</strong></button>
-        <button class="setting-row" onclick="toggleTheme()"><span>Theme</span><strong id="settings-theme-label">Light</strong></button>
-        <button class="setting-row" onclick="setupPin()"><span>PIN Lock</span><strong id="settings-pin-label">Off</strong></button>
-        <button class="setting-row" onclick="addCustomCategory()"><span>+ Custom Category</span><span>🏷️</span></button>
-        <button class="setting-row" onclick="exportJSON()"><span>Backup JSON</span><span>⬇️</span></button>
-        <label class="setting-row"><span>Restore JSON (with Preview)</span><input type="file" id="import-json" accept=".json" onchange="previewBackupImport(event)" hidden><span>⬆️</span></label>
-        <button class="setting-row" onclick="exportCSV()"><span>Export CSV</span><span>📊</span></button>
-        <button class="setting-row" onclick="window.print()"><span>Export PDF / Print</span><span>🖨️</span></button>
-        <button class="setting-row" onclick="openModal('trash-modal')"><span>Data Recovery (Trash)</span><span>♻️</span></button>
-        <button class="setting-row danger" onclick="resetAllData()"><span>Reset All</span><span>🗑️</span></button>
+      <div class="section-header">
+        <h2 data-i18n="settings">سیٹنگز</h2>
+        <button type="button" class="btn small outline" onclick="switchTab('home')">← Home</button>
       </div>
-      <p class="footer-sign">GridWallet PKR — Offline First</p>
+      <div class="card settings-list">
+        <button type="button" class="setting-row" onclick="toggleLanguage()"><span>Language</span><strong id="settings-lang-label">اردو</strong></button>
+        <button type="button" class="setting-row" onclick="toggleTheme()"><span>Theme</span><strong id="settings-theme-label">Light</strong></button>
+        <button type="button" class="setting-row" onclick="setupPin()"><span>PIN Lock</span><strong id="settings-pin-label">Off</strong></button>
+        <button type="button" class="setting-row" onclick="addCustomCategory()"><span>+ Custom Category</span><span>+</span></button>
+        <button type="button" class="setting-row" onclick="exportJSON()"><span>Backup JSON</span><span>JSON</span></button>
+        <label class="setting-row"><span>Restore JSON (Preview)</span><input type="file" id="import-json" accept=".json" onchange="previewBackupImport(event)" hidden><span>Restore</span></label>
+        <button type="button" class="setting-row" onclick="exportCSV()"><span>Export CSV</span><span>CSV</span></button>
+        <button type="button" class="setting-row" onclick="window.print()"><span>Print / PDF</span><span>PDF</span></button>
+        <button type="button" class="setting-row" onclick="exportChartImage()"><span>Export Chart PNG</span><span>PNG</span></button>
+        <button type="button" class="setting-row" onclick="openModal('trash-modal')"><span>Data Recovery</span><span>Trash</span></button>
+        <button type="button" class="setting-row danger" onclick="resetAllData()"><span>Reset All</span><span>Reset</span></button>
+      </div>
     </section>
   </main>
 
   <!-- Modals -->
-  <div id="tile-modal" class="modal hidden">
+  <div id="tile-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <h3 id="tile-modal-title">#1</h3>
       <p id="tile-modal-meta" class="modal-amt"></p>
       <div class="status-btns">
-        <button class="btn primary" onclick="applyTileModal('tick')">✔ Full</button>
-        <button class="btn outline" onclick="applyTileModal('cross')">✖ Skip</button>
-        <button class="btn secondary" onclick="applyTileModal('none')">— Clear</button>
+        <button type="button" class="btn primary" onclick="applyTileModal('tick')">Full</button>
+        <button type="button" class="btn outline" onclick="applyTileModal('cross')">Skip</button>
+        <button type="button" class="btn secondary" onclick="applyTileModal('none')">Clear</button>
       </div>
       <label><span>Partial Deposit (PKR)</span><input type="number" id="tile-partial-input" min="1" placeholder="e.g. 400"></label>
-      <button class="btn outline full" onclick="applyPartialDeposit()">+ Add Partial Amount</button>
+      <button type="button" class="btn outline full" onclick="applyPartialDeposit()">+ Add Partial</button>
       <label><span>Note</span><input type="text" id="tile-note-input"></label>
-      <button class="btn full outline" onclick="closeModal('tile-modal')">Close</button>
+      <button type="button" class="btn full outline" onclick="closeModal('tile-modal')">Close</button>
     </div>
   </div>
 
-  <div id="edit-chart-modal" class="modal hidden">
+  <div id="edit-chart-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <h3>Edit Chart</h3>
       <input type="text" id="edit-chart-title">
       <select id="edit-chart-category"></select>
       <input type="color" id="edit-chart-color">
-      <button class="btn primary full" onclick="saveChartEdit()">Save</button>
-      <button class="btn full outline" onclick="closeModal('edit-chart-modal')">Close</button>
+      <button type="button" class="btn primary full" onclick="saveChartEdit()">Save</button>
+      <button type="button" class="btn full outline" onclick="closeModal('edit-chart-modal')">Close</button>
     </div>
   </div>
 
-  <div id="edit-tx-modal" class="modal hidden">
+  <div id="edit-tx-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <h3>Edit Transaction</h3>
       <input type="number" id="edit-tx-amount" min="1">
       <input type="text" id="edit-tx-note">
-      <button class="btn primary full" onclick="saveTxEdit()">Save Correction</button>
-      <button class="btn full outline" onclick="closeModal('edit-tx-modal')">Close</button>
+      <button type="button" class="btn primary full" onclick="saveTxEdit()">Save Correction</button>
+      <button type="button" class="btn full outline" onclick="closeModal('edit-tx-modal')">Close</button>
     </div>
   </div>
 
-  <div id="wallet-modal" class="modal hidden">
+  <div id="wallet-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <h3>Wallet Ledger</h3>
       <div class="wallet-summary">
@@ -289,67 +316,72 @@
         <button type="submit" class="btn primary full">Save</button>
       </form>
       <div id="wallet-history" class="mini-list"></div>
-      <button class="btn full outline" onclick="closeModal('wallet-modal')">Close</button>
+      <button type="button" class="btn full outline" onclick="closeModal('wallet-modal')">Close</button>
     </div>
   </div>
 
-  <div id="envelope-modal" class="modal hidden">
+  <div id="envelope-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <h3>New Envelope</h3>
       <form onsubmit="addEnvelope(event)" class="form-card">
         <input type="text" id="env-name" required placeholder="Envelope Name">
-        <input type="number" id="env-target" min="100" required placeholder="Target PKR">
+        <input type="number" id="env-target" min="1" required placeholder="Target PKR">
         <button type="submit" class="btn primary full">Create</button>
       </form>
-      <button class="btn full outline" onclick="closeModal('envelope-modal')">Close</button>
+      <button type="button" class="btn full outline" onclick="closeModal('envelope-modal')">Close</button>
     </div>
   </div>
 
-  <div id="goal-modal" class="modal hidden">
+  <div id="goal-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <h3>New Goal</h3>
       <form onsubmit="addGoal(event)" class="form-card">
-        <input type="text" id="g-name" required placeholder="Goal name">
-        <input type="number" id="g-target" min="100" required placeholder="Target PKR">
+        <input type="text" id="g-name" required placeholder="Goal Name">
+        <input type="number" id="g-target" min="1" required placeholder="Target PKR">
         <input type="date" id="g-date">
         <select id="g-chart"></select>
         <button type="submit" class="btn primary full">Save</button>
       </form>
-      <button class="btn full outline" onclick="closeModal('goal-modal')">Close</button>
+      <button type="button" class="btn full outline" onclick="closeModal('goal-modal')">Close</button>
     </div>
   </div>
 
-  <div id="wheel-modal" class="modal hidden">
+  <div id="trash-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
-      <h3>Lucky Savings Wheel</h3>
-      <div id="wheel-result" class="preview-box">Spin to pick an uncompleted box</div>
-      <button class="btn primary full" onclick="spinLuckyWheel()">🎡 Spin</button>
-      <button class="btn outline full" id="wheel-adopt-btn" onclick="adoptWheelChallenge()" disabled>Start as Challenge</button>
-      <button class="btn full outline" onclick="closeModal('wheel-modal')">Close</button>
-    </div>
-  </div>
-
-  <div id="trash-modal" class="modal hidden">
-    <div class="modal-card">
-      <h3>Trash / Recovery</h3>
+      <h3>Data Recovery</h3>
       <div id="trash-list" class="mini-list"></div>
-      <button class="btn full outline" onclick="closeModal('trash-modal')">Close</button>
+      <button type="button" class="btn full outline" onclick="closeModal('trash-modal')">Close</button>
     </div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast hidden" role="status"></div>
 
-  <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')"><span>🏠</span><small>Home</small></button>
-    <button class="nav-btn" data-tab="charts" onclick="switchTab('charts')"><span>📋</span><small>Charts</small></button>
-    <button class="nav-btn" data-tab="create" onclick="switchTab('create')"><span>➕</span><small>Create</small></button>
-    <button class="nav-btn" data-tab="history" onclick="switchTab('history')"><span>📅</span><small>History</small></button>
-    <button class="nav-btn" data-tab="stats" onclick="switchTab('stats')"><span>📊</span><small>Stats</small></button>
-    <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')"><span>⚙️</span><small>Settings</small></button>
+  <!-- 5-Button Bottom Navigation (Create elevated in center) -->
+  <nav class="bottom-nav" aria-label="Primary Navigation">
+    <button type="button" class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>
+      <small data-i18n="navHome">ہوم</small>
+    </button>
+    <button type="button" class="nav-btn" data-tab="charts" onclick="switchTab('charts')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="12" height="4" rx="1"/></svg>
+      <small data-i18n="navCharts">چارٹس</small>
+    </button>
+    <button type="button" class="nav-btn nav-create" data-tab="create" onclick="switchTab('create')" aria-label="Create Chart">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <small data-i18n="navCreate">کریئیٹ</small>
+    </button>
+    <button type="button" class="nav-btn" data-tab="history" onclick="switchTab('history')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+      <small data-i18n="navHistory">ہسٹری</small>
+    </button>
+    <button type="button" class="nav-btn" data-tab="stats" onclick="switchTab('stats')">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="20" x2="6" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="14"/></svg>
+      <small data-i18n="navInsights">انسائٹس</small>
+    </button>
   </nav>
 
-  <script src="storage.js"></script>
-  <script src="engine.js"></script>
-  <script src="app.js"></script>
+  <script src="./storage.js"></script>
+  <script src="./engine.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
