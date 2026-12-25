@@ -1,11 +1,12 @@
 const Engine = {
   tileSaved(tile) {
-    if (tile.status === "tick") return tile.amount;
-    return Math.min(tile.amount, Math.max(0, Math.round(Number(tile.savedAmount) || 0)));
+    if (!tile) return 0;
+    if (tile.status === "tick") return Math.max(0, Math.round(Number(tile.amount) || 0));
+    return Math.min(Math.round(Number(tile.amount) || 0), Math.max(0, Math.round(Number(tile.savedAmount) || 0)));
   },
 
   chartTarget(chart) {
-    return (chart.tiles || []).reduce((s, t) => s + Math.round(Number(t.amount) || 0), 0);
+    return (chart.tiles || []).reduce((s, t) => s + Math.max(0, Math.round(Number(t.amount) || 0)), 0);
   },
 
   chartSaved(chart) {
@@ -13,64 +14,73 @@ const Engine = {
   },
 
   computeSummary(state) {
-    const activeChart = state.charts.find(c => c.id === state.activeChartId && !c.archived) || state.charts.find(c => !c.archived) || state.charts[0];
+    const activeChart = state.charts.find(c => c.id === state.activeChartId && !c.archived)
+      || state.charts.find(c => !c.archived)
+      || state.charts[0];
+
     const nonArchivedCharts = state.charts.filter(c => !c.archived);
     const completedCharts = state.charts.filter(c => this.chartTarget(c) > 0 && this.chartSaved(c) >= this.chartTarget(c));
     const archivedCharts = state.charts.filter(c => c.archived);
 
-    // Central savings sum across all non-archived charts (prevents double counting with wallet)
+    // Source of Truth: chart savings (archived still counted in lifetime/total if desired via separate field)
     const totalChartSavings = nonArchivedCharts.reduce((s, c) => s + this.chartSaved(c), 0);
     const totalPlannedTarget = nonArchivedCharts.reduce((s, c) => s + this.chartTarget(c), 0);
+    const archivedSavings = archivedCharts.reduce((s, c) => s + this.chartSaved(c), 0);
 
-    const deposits = state.walletLedger.filter(w => w.type === "deposit").reduce((s, w) => s + w.amount, 0);
-    const withdrawals = state.walletLedger.filter(w => w.type === "withdraw").reduce((s, w) => s + w.amount, 0);
+    // Wallet Ledger (separate from chart savings)
+    const deposits = state.walletLedger.filter(w => w.type === "deposit").reduce((s, w) => s + Math.max(0, Number(w.amount) || 0), 0);
+    const withdrawals = state.walletLedger.filter(w => w.type === "withdraw").reduce((s, w) => s + Math.max(0, Number(w.amount) || 0), 0);
     const walletBalance = deposits - withdrawals;
 
     const today = localDateISO();
-    const todaySaved = state.transactions
-      .filter(tx => tx.date === today && (tx.type === "deposit" || tx.type === "partial_deposit"))
-      .reduce((s, tx) => s + tx.amount, 0);
+    const chartTxs = state.transactions.filter(tx => Boolean(tx.chartId) && (tx.type === "deposit" || tx.type === "partial_deposit"));
+    const todaySaved = chartTxs.filter(tx => tx.date === today).reduce((s, tx) => s + tx.amount, 0);
 
-    // Daily/Monthly/Yearly series
     const byDate = {};
     const byMonth = {};
     const byYear = {};
-    state.transactions.forEach(tx => {
-      if (tx.type === "deposit" || tx.type === "partial_deposit") {
-        byDate[tx.date] = (byDate[tx.date] || 0) + tx.amount;
-        const ym = tx.date.slice(0, 7);
-        const yr = tx.date.slice(0, 4);
-        byMonth[ym] = (byMonth[ym] || 0) + tx.amount;
-        byYear[yr] = (byYear[yr] || 0) + tx.amount;
-      }
+    chartTxs.forEach(tx => {
+      if (!parseISODate(tx.date)) return;
+      byDate[tx.date] = (byDate[tx.date] || 0) + tx.amount;
+      const ym = tx.date.slice(0, 7);
+      const yr = tx.date.slice(0, 4);
+      byMonth[ym] = (byMonth[ym] || 0) + tx.amount;
+      byYear[yr] = (byYear[yr] || 0) + tx.amount;
     });
 
     const dayEntries = Object.entries(byDate);
     const monthEntries = Object.entries(byMonth);
-    const highestDay = dayEntries.sort((a, b) => b[1] - a[1])[0] || ["—", 0];
-    const highestMonth = monthEntries.sort((a, b) => b[1] - a[1])[0] || ["—", 0];
+    const highestDay = dayEntries.slice().sort((a, b) => b[1] - a[1])[0] || ["—", 0];
+    const highestMonth = monthEntries.slice().sort((a, b) => b[1] - a[1])[0] || ["—", 0];
 
     const avgDaily = dayEntries.length ? Math.round(dayEntries.reduce((s, x) => s + x[1], 0) / dayEntries.length) : 0;
     const avgMonthly = monthEntries.length ? Math.round(monthEntries.reduce((s, x) => s + x[1], 0) / monthEntries.length) : 0;
 
-    // Streak (unique saving days)
-    const activeDays = new Set(state.transactions.filter(tx => tx.type === "deposit" || tx.type === "partial_deposit").map(tx => tx.date));
-    let currentStreak = 0, d = new Date();
-    while (activeDays.has(localDateISO(d))) { currentStreak++; d.setDate(d.getDate() - 1); }
+    // Streak: if saved yesterday and not yet today, keep grace streak active
+    const activeDays = new Set(chartTxs.map(tx => tx.date));
+    const cursor = new Date();
+    let currentStreak = 0;
+    if (!activeDays.has(localDateISO(cursor))) {
+      const yest = new Date(cursor);
+      yest.setDate(yest.getDate() - 1);
+      if (activeDays.has(localDateISO(yest))) cursor.setDate(cursor.getDate() - 1);
+    }
+    while (activeDays.has(localDateISO(cursor))) {
+      currentStreak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
 
     const sortedDays = Array.from(activeDays).sort();
     let longestStreak = 0, run = 0, prev = null;
     sortedDays.forEach(iso => {
-      if (!prev) { run = 1; } else {
-        const diffDays = (new Date(iso) - new Date(prev)) / 86400000;
-        run = diffDays === 1 ? run + 1 : 1;
+      if (!prev) { run = 1; }
+      else {
+        const diff = Math.round((parseISODate(iso) - parseISODate(prev)) / 86400000);
+        run = diff === 1 ? run + 1 : 1;
       }
       longestStreak = Math.max(longestStreak, run);
       prev = iso;
     });
-
-    const envelopesSaved = state.envelopes.reduce((s, e) => s + (Number(e.savedAmount) || 0), 0);
-    const goalsAllocated = state.goals.reduce((s, g) => s + (Number(g.allocatedAmount) || 0), 0);
 
     return {
       activeChart,
@@ -78,16 +88,14 @@ const Engine = {
       activeChartTarget: activeChart ? this.chartTarget(activeChart) : 0,
       totalChartSavings,
       totalPlannedTarget,
+      archivedSavings,
       totalRemaining: Math.max(0, totalPlannedTarget - totalChartSavings),
       deposits,
       withdrawals,
       walletBalance,
-      envelopesSaved,
-      goalsAllocated,
       todaySaved,
       currentStreak,
       longestStreak,
-      activeDays,
       byDate,
       byMonth,
       byYear,
@@ -107,7 +115,7 @@ const Engine = {
       const ch = state.charts.find(c => c.id === goal.chartId);
       return ch ? this.chartSaved(ch) : 0;
     }
-    return Math.max(0, Number(goal.allocatedAmount) || 0);
+    return Math.max(0, Math.round(Number(goal.allocatedAmount) || 0));
   },
 
   smartSuggestion(chart, summary) {
@@ -116,8 +124,6 @@ const Engine = {
     const leftBoxes = chart.tiles.filter(t => t.status !== "tick").length;
     if (!rem || !leftBoxes) return "مکمل / Completed";
     const perBox = Math.ceil(rem / leftBoxes);
-    const weekly = perBox * 7;
-    const monthly = perBox * 30;
-    return `باقی ${fmt(rem)} (${leftBoxes} خانے) → روزانہ ~${fmt(perBox)} | ہفتہ وار ~${fmt(weekly)} | ماہانہ ~${fmt(monthly)}`;
+    return `باقی ${fmt(rem)} (${leftBoxes} خانے) → روزانہ ~${fmt(perBox)} | ہفتہ وار ~${fmt(perBox * 7)} | ماہانہ ~${fmt(perBox * 30)}`;
   }
 };
