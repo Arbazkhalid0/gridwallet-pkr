@@ -1,4 +1,4 @@
-const STORAGE_KEY = "gridwallet_pkr_v5";
+const STORAGE_KEY = "gridwallet_pkr_v6";
 let currentFilter = "all";
 let modalTileIndex = null;
 let editingChartId = null;
@@ -15,10 +15,10 @@ const I18N = {
     tick: "ٹک", cross: "کراس", empty: "خالی", gridHint: "ٹیپ: ٹک/کراس/خالی | لانگ پریس: نوٹ و ایڈٹ",
     myCharts: "میرے چارٹس", create: "بنائیں", all: "سب", preset: "پری میڈ", custom: "کسٹم",
     completed: "مکمل", createChartTitle: "نیا کسٹم چارٹ بنائیں", chartName: "چارٹ کا نام",
-    boxCount: "باکسز کی تعداد", distributionMode: "رقم کی ترتیب",
-    modeSplit: "کل رقم تقسیم کریں (Split Target)", modeFixed: "فکسڈ فی باکس (Fixed)",
-    modeInc: "بڑھتی ہوئی (Incremental)", modeRand: "رینڈم (Random)",
-    targetAmount: "کل ٹارگٹ رقم (روپے)", baseAmount: "بنیادی رقم (روپے)",
+    boxCount: "باکسز کی تعداد", distributionMode: "تقسیم کا انداز",
+    modeSplit: "برابر تقسیم (Equal)", modeFixed: "یکساں گرڈ (Uniform)",
+    modeInc: "بڑھتی ہوئی تقسیم (Incremental)", modeRand: "رینڈم تقسیم (Random)",
+    targetAmount: "کل رقم / ٹارگٹ (روپے)", baseAmount: "کل رقم / ٹارگٹ (روپے)",
     chartColor: "رنگ", saveChart: "چارٹ محفوظ کریں", history: "ریکارڈ / ہسٹری",
     calendarView: "کیلنڈر ویو", searchPlaceholder: "تلاش کریں...", statistics: "اعداد و شمار",
     chartsProgressGraph: "چارٹس کی تکمیل کا گراف", goals: "سیونگ گولز", addGoal: "گول",
@@ -38,10 +38,10 @@ const I18N = {
     tick: "Tick", cross: "Cross", empty: "Empty", gridHint: "Tap: Tick/Cross/Clear | Long press: Note & Edit",
     myCharts: "My Charts", create: "Create", all: "All", preset: "Preset", custom: "Custom",
     completed: "Completed", createChartTitle: "Create Custom Chart", chartName: "Chart Name",
-    boxCount: "Number of Boxes", distributionMode: "Amount Mode",
-    modeSplit: "Split Total Target", modeFixed: "Fixed per Box",
-    modeInc: "Incremental", modeRand: "Random",
-    targetAmount: "Total Target (PKR)", baseAmount: "Base Amount (PKR)",
+    boxCount: "Number of Boxes", distributionMode: "Split Mode",
+    modeSplit: "Equal Split", modeFixed: "Uniform Grid",
+    modeInc: "Incremental Split", modeRand: "Random Split",
+    targetAmount: "Total Amount (PKR)", baseAmount: "Total Amount (PKR)",
     chartColor: "Color", saveChart: "Save Chart", history: "History & Records",
     calendarView: "Calendar View", searchPlaceholder: "Search...", statistics: "Statistics",
     chartsProgressGraph: "Charts Completion Graph", goals: "Savings Goals", addGoal: "Goal",
@@ -60,18 +60,56 @@ function localDateISO(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function buildTiles(count, mode, base) {
-  const tiles = [];
-  if (mode === "split") {
-    const even = Math.floor(base / count);
-    let rem = base - even * count;
-    for (let i = 1; i <= count; i++) {
-      const add = rem > 0 ? 1 : 0;
-      if (rem > 0) rem--;
-      tiles.push({ index: i, amount: Math.max(1, even + add), status: "none", markedAt: null, note: "" });
+function normalizeToTarget(weights, targetTotal) {
+  const sum = weights.reduce((a, b) => a + b, 0) || 1;
+  const raw = weights.map(w => (w / sum) * targetTotal);
+  const floors = raw.map(v => Math.max(1, Math.floor(v)));
+  let diff = targetTotal - floors.reduce((a, b) => a + b, 0);
+
+  const order = raw
+    .map((v, idx) => ({ idx, frac: v - Math.floor(v) }))
+    .sort((a, b) => (diff >= 0 ? b.frac - a.frac : a.frac - b.frac));
+
+  let i = 0;
+  while (diff !== 0 && order.length) {
+    const targetIdx = order[i % order.length].idx;
+    if (diff > 0) {
+      floors[targetIdx] += 1;
+      diff--;
+    } else if (floors[targetIdx] > 1) {
+      floors[targetIdx] -= 1;
+      diff++;
     }
-    return tiles;
+    i++;
+    if (i > order.length * 10) break;
   }
+
+  const currentSum = floors.reduce((a, b) => a + b, 0);
+  if (currentSum !== targetTotal && floors.length) {
+    floors[floors.length - 1] = Math.max(0, floors[floors.length - 1] + (targetTotal - currentSum));
+  }
+  return floors;
+}
+
+function buildTiles(count, mode, totalAmount) {
+  const weights = [];
+  for (let i = 1; i <= count; i++) {
+    if (mode === "incremental") weights.push(i);
+    else if (mode === "random") weights.push(Math.floor(Math.random() * 5) + 1);
+    else weights.push(1); // split & fixed both use equal weights so total equals totalAmount
+  }
+  const amounts = normalizeToTarget(weights, totalAmount);
+  return amounts.map((amount, idx) => ({
+    index: idx + 1,
+    amount,
+    status: "none",
+    markedAt: null,
+    note: ""
+  }));
+}
+
+function createPresetTiles(count, mode, base) {
+  const tiles = [];
   for (let i = 1; i <= count; i++) {
     let amount = base;
     if (mode === "incremental") amount = base * i;
@@ -83,21 +121,21 @@ function buildTiles(count, mode, base) {
 
 function createPresetCharts() {
   const presets = [
-    { id: "p_30", title: "30 Days Savings Challenge", tiles: buildTiles(30, "fixed", 500), color: "#0f2744" },
-    { id: "p_50", title: "50 Days Savings Challenge", tiles: buildTiles(50, "fixed", 500), color: "#1d4ed8" },
-    { id: "p_100", title: "100 Days Savings Challenge", tiles: buildTiles(100, "incremental", 100), color: "#0f766e" },
-    { id: "p_365", title: "365 Days Savings Challenge", tiles: buildTiles(365, "fixed", 200), color: "#334155" },
-    { id: "p_52w", title: "52 Weeks Savings Challenge", tiles: buildTiles(52, "incremental", 100), color: "#7c2d12" },
-    { id: "p_10k", title: "10,000 روپے Savings Chart", tiles: buildTiles(20, "fixed", 500), color: "#15803d" },
-    { id: "p_50k", title: "50,000 روپے Savings Chart", tiles: buildTiles(50, "fixed", 1000), color: "#0f2744" },
-    { id: "p_100k", title: "100,000 روپے Savings Chart", tiles: buildTiles(50, "fixed", 2000), color: "#4338ca" },
-    { id: "p_500k", title: "500,000 روپے Savings Chart", tiles: buildTiles(100, "fixed", 5000), color: "#92400e" }
+    { id: "p_30", title: "30 Days Savings Challenge", tiles: createPresetTiles(30, "fixed", 500), color: "#0f2744" },
+    { id: "p_50", title: "50 Days Savings Challenge", tiles: createPresetTiles(50, "fixed", 500), color: "#1d4ed8" },
+    { id: "p_100", title: "100 Days Savings Challenge", tiles: createPresetTiles(100, "incremental", 100), color: "#0f766e" },
+    { id: "p_365", title: "365 Days Savings Challenge", tiles: createPresetTiles(365, "fixed", 200), color: "#334155" },
+    { id: "p_52w", title: "52 Weeks Savings Challenge", tiles: createPresetTiles(52, "incremental", 100), color: "#7c2d12" },
+    { id: "p_10k", title: "10,000 روپے Savings Chart", tiles: createPresetTiles(20, "fixed", 500), color: "#15803d" },
+    { id: "p_50k", title: "50,000 روپے Savings Chart", tiles: createPresetTiles(50, "fixed", 1000), color: "#0f2744" },
+    { id: "p_100k", title: "100,000 روپے Savings Chart", tiles: createPresetTiles(50, "fixed", 2000), color: "#4338ca" },
+    { id: "p_500k", title: "500,000 روپے Savings Chart", tiles: createPresetTiles(100, "fixed", 5000), color: "#92400e" }
   ];
   return presets.map(p => ({ ...p, type: "preset", targetTotal: p.tiles.reduce((s, t) => s + t.amount, 0), createdAt: new Date().toISOString() }));
 }
 
 function defaultState() {
-  return { version: 5, activeChartId: "p_30", settings: { lang: "ur", theme: "light", pin: "" }, charts: createPresetCharts(), logs: [], wallet: [], goals: [] };
+  return { version: 6, activeChartId: "p_30", settings: { lang: "ur", theme: "light", pin: "" }, charts: createPresetCharts(), logs: [], wallet: [], goals: [] };
 }
 
 let state = loadState();
@@ -133,22 +171,20 @@ function applyTranslations() {
 function updateCustomPreview() {
   const boxes = Math.min(365, Math.max(5, parseInt(document.getElementById("cc-boxes").value, 10) || 30));
   const mode = document.getElementById("cc-mode").value;
-  const amount = Math.max(10, parseInt(document.getElementById("cc-amount").value, 10) || 5000);
+  const totalAmount = Math.max(10, parseInt(document.getElementById("cc-amount").value, 10) || 5000);
   const labelEl = document.getElementById("cc-amount-label");
   const prevEl = document.getElementById("cc-preview");
 
-  labelEl.textContent = mode === "split" ? t("targetAmount") : t("baseAmount");
+  labelEl.textContent = t("targetAmount");
+  const sample = buildTiles(boxes, mode, totalAmount);
+  const minVal = Math.min(...sample.map(x => x.amount));
+  const maxVal = Math.max(...sample.map(x => x.amount));
+  const sumVal = sample.reduce((s, x) => s + x.amount, 0);
 
-  if (mode === "split") {
-    const each = Math.round(amount / boxes);
-    prevEl.textContent = `${boxes} خانے × ~${each} = ${fmt(amount)}`;
-  } else if (mode === "fixed") {
-    prevEl.textContent = `${boxes} خانے × ${amount} = ${fmt(boxes * amount)}`;
-  } else if (mode === "incremental") {
-    const total = (boxes * (boxes + 1) / 2) * amount;
-    prevEl.textContent = `${boxes} خانے (بڑھتی ہوئی) ≈ ${fmt(total)}`;
+  if (mode === "split" || mode === "fixed") {
+    prevEl.textContent = `${boxes} خانے × ~${Math.round(totalAmount / boxes)} = ${fmt(sumVal)}`;
   } else {
-    prevEl.textContent = `${boxes} خانے (رینڈم × ${amount})`;
+    prevEl.textContent = `${boxes} خانے (${minVal} تا ${maxVal}) = ${fmt(sumVal)}`;
   }
 }
 
@@ -190,7 +226,7 @@ function renderHome() {
   document.getElementById("home-percent-badge").textContent = pct + "%";
   document.getElementById("home-progress-fill").style.width = pct + "%";
   document.getElementById("active-chart-title").textContent = chart.title;
-  document.getElementById("active-chart-meta").textContent = `${doneCount} / ${chart.tiles.length}`;
+  document.getElementById("active-chart-meta").textContent = `${doneCount} / ${chart.tiles.length} | ${fmt(chart.targetTotal)}`;
 
   const frag = document.createDocumentFragment();
   chart.tiles.forEach(tile => {
@@ -327,12 +363,12 @@ function saveCustomChart(e) {
   const title = document.getElementById("cc-name").value.trim();
   const boxes = Math.min(365, Math.max(5, parseInt(document.getElementById("cc-boxes").value, 10)));
   const mode = document.getElementById("cc-mode").value;
-  const amount = Math.max(10, parseInt(document.getElementById("cc-amount").value, 10));
+  const totalAmount = Math.max(10, parseInt(document.getElementById("cc-amount").value, 10));
   const color = document.getElementById("cc-color").value;
-  const tiles = buildTiles(boxes, mode, amount);
+  const tiles = buildTiles(boxes, mode, totalAmount);
   const ch = {
     id: "custom_" + Date.now(), title, type: "custom", mode, color, tiles,
-    targetTotal: mode === "split" ? amount : tiles.reduce((s, x) => s + x.amount, 0),
+    targetTotal: totalAmount,
     createdAt: new Date().toISOString()
   };
   state.charts.unshift(ch); state.activeChartId = ch.id;
